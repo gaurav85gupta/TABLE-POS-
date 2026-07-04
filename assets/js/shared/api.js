@@ -27,12 +27,19 @@
 // ─── Base URL resolution ──────────────────────────────────────────────────────
 // Mirrors the BACKEND_URL / API computation already in dashboard.js and
 // superadmin.js so every module resolves the same base consistently.
+//
+// FIX (deployment): the frontend is hosted on GitHub Pages
+// (https://gaurav85gupta.github.io/TABLE-POS-/), which is a STATIC host with
+// no backend of its own. The old code returned window.location.origin, which
+// pointed API calls back at github.io itself — there's no server there, so
+// every request failed. The live backend actually lives on Render, so we
+// point directly at it.
 function tfApiBase() {
   if (typeof TF_API_BASE !== 'undefined' && TF_API_BASE) return TF_API_BASE;
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
     return 'http://localhost:3000';
   }
-  return window.location.origin;
+  return 'https://backend-android-mozh.onrender.com';
 }
 
 // ─── Token retrieval helpers ──────────────────────────────────────────────────
@@ -84,7 +91,7 @@ function tfSaHeaders() {
 // ─── Response handler ─────────────────────────────────────────────────────────
 
 /**
- * Parse a fetch Response as JSON and throw a descriptive Error on non-2xx.
+ * Parse a fetch Response as JSON and throw a descriptive Error on non-ok.
  * Returns the parsed data object on success.
  *
  * Usage:
