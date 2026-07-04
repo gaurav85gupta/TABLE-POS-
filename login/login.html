@@ -17,7 +17,7 @@
   body.ready{opacity:1;transition:opacity 0.35s ease;}
 </style>
 
-<link rel="stylesheet" href="/login/login.css"/>
+<link rel="stylesheet" href="login.css"/>
 </head>
 <body>
 
@@ -177,7 +177,7 @@
 <script>
 /* ── shared/auth.js — inlined ───────────────────────────────────────────── */
 var TF_API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:3000' : window.location.origin;
+  ? 'http://localhost:3000' : 'https://backend-android-mozh.onrender.com';
 
 var TF_KEYS = { token:'tf_token', user:'tf_user', role:'role', saToken:'sa_token', saTokenAlt:'superadmin_token', saAdminEmail:'sa_admin_email' };
 
@@ -231,7 +231,7 @@ function saAuthHeaders() { return { 'Content-Type': 'application/json', 'Authori
 function tfApiBase() {
   if (typeof TF_API_BASE !== 'undefined' && TF_API_BASE) return TF_API_BASE;
   return (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:3000' : window.location.origin;
+    ? 'http://localhost:3000' : 'https://backend-android-mozh.onrender.com';
 }
 function tfPost(url, body) {
   return fetch(url, {
@@ -242,12 +242,12 @@ function tfPost(url, body) {
 }
 </script>
 
-<script src="/assets/js/shared/staff-manager.js"></script>
-<script src="/assets/js/shared/role-registry.js"></script>
-<script src="/assets/js/shared/role-priority.js"></script>
-<script src="/assets/js/shared/ui-visibility.js"></script>
-<script src="/assets/js/shared/current-staff.js"></script>
-<script src="/login/login.js"></script>
+<script src="../assets/js/shared/staff-manager.js"></script>
+<script src="../assets/js/shared/role-registry.js"></script>
+<script src="../assets/js/shared/role-priority.js"></script>
+<script src="../assets/js/shared/ui-visibility.js"></script>
+<script src="../assets/js/shared/current-staff.js"></script>
+<script src="login.js"></script>
 
 <!-- ════════════════════════════════════════════════
      SESSION MANAGER — auto-login on restart
