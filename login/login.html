@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>Sign In — NextGen Automations</title>
+<meta name="robots" content="noindex,nofollow"/>
+
+<!-- Preconnect -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+
+<!-- ─────── Critical inline — prevents FOUC ─────── -->
+<style>
+  body{opacity:0;}
+  body.ready{opacity:1;transition:opacity 0.35s ease;}
+</style>
+
+<link rel="stylesheet" href="/login/login.css"/>
+</head>
+<body>
+
+<!-- Session restore overlay — shown during auto-login validation -->
+<div class="session-overlay" id="sessionOverlay" role="status" aria-live="polite" aria-label="Restoring session">
+  <div class="restore-spinner"></div>
+  <div class="restore-logo">NextGen Automations</div>
+  <div class="restore-text">Restoring your session…</div>
+</div>
+
+<!-- Ambient effects -->
+<div id="cursor-glow" aria-hidden="true"></div>
+<div class="blob blob-1" aria-hidden="true"></div>
+<div class="blob blob-2" aria-hidden="true"></div>
+<canvas id="particles-bg" aria-hidden="true"></canvas>
+
+<!-- Orbit rings -->
+<div class="orbit-container" aria-hidden="true">
+  <svg width="900" height="680" viewBox="-450 -340 900 680" overflow="visible">
+    <defs>
+      <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#7c3aed" stop-opacity="0"/>
+        <stop offset="35%" stop-color="#8b5cf6" stop-opacity="0.25"/>
+        <stop offset="65%" stop-color="#9333ea" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#6d28d9" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="ringGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#a78bfa" stop-opacity="0"/>
+        <stop offset="50%" stop-color="#c4b5fd" stop-opacity="0.15"/>
+        <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <ellipse class="orbit-ring"   cx="0" cy="0" rx="390" ry="190" fill="none"/>
+    <ellipse class="orbit-ring-2" cx="0" cy="0" rx="530" ry="265" fill="none"/>
+  </svg>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     LOGIN WRAPPER
+     ════════════════════════════════════════════════ -->
+<main class="login-wrap" role="main">
+
+  <!-- Logo / Brand -->
+  <div class="login-logo">
+    <!-- Logo mark icon -->
+    <div class="logo-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+      </svg>
+    </div>
+    <a href="index.html" style="text-decoration:none;" aria-label="NextGen Automations home">
+      <div class="logo-text">NextGen <span>Automations</span></div>
+    </a>
+    <div class="logo-sub">Operations Platform</div>
+    <div class="system-badge">System Online</div>
+  </div>
+
+  <!-- Auth card -->
+  <div class="login-card" id="loginCard">
+
+    <div class="login-header">
+      <h1 class="login-title">Welcome back</h1>
+      <p class="login-subtitle">Sign in to access your dashboard and systems.</p>
+    </div>
+
+    <!-- User ID -->
+    <div class="form-group">
+      <label class="form-label" for="userId">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        User ID
+      </label>
+      <input
+        class="form-input"
+        id="userId"
+        type="text"
+        placeholder="Enter your user ID"
+        autocomplete="username"
+        spellcheck="false"
+        autocorrect="off"
+        autocapitalize="none"
+        aria-required="true"
+        aria-describedby="userId-hint"
+      />
+      <div class="field-hint" id="userId-hint" role="alert">Please enter your User ID.</div>
+    </div>
+
+    <!-- Password -->
+    <div class="form-group">
+      <label class="form-label" for="password">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Password
+      </label>
+      <div class="password-wrap">
+        <input
+          class="form-input"
+          id="password"
+          type="password"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          aria-required="true"
+          aria-describedby="password-hint"
+        />
+        <button
+          class="pw-toggle"
+          type="button"
+          id="pwToggle"
+          aria-label="Show or hide password"
+          tabindex="0"
+        >
+          <svg id="eyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+      <div class="field-hint" id="password-hint" role="alert">Please enter your password.</div>
+    </div>
+
+    <!-- Submit -->
+    <button class="btn-login" id="loginBtn" type="button" onclick="handleLogin()" aria-live="polite">
+      <span id="btnLabel">Sign In</span>
+      <svg class="btn-arrow" id="btnIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+      </svg>
+    </button>
+
+    <!-- Error message -->
+    <div class="error-msg" id="errorMsg" role="alert" aria-live="assertive">
+      <svg class="msg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span id="errorText"></span>
+    </div>
+
+    <!-- Success / session message -->
+    <div class="success-msg" id="successMsg" role="status" aria-live="polite">
+      <svg class="msg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6L9 17l-5-5"/>
+      </svg>
+      <span id="successText"></span>
+    </div>
+
+  </div><!-- /login-card -->
+
+  <!-- Footer links -->
+  <footer class="login-footer">
+    <a href="index.html" aria-label="Back to home">← Back to home</a>
+    <span class="sep" aria-hidden="true">&middot;</span>
+    <a href="https://wa.me/919999999999?text=I need help with my login" target="_blank" rel="noopener noreferrer">Need help?</a>
+  </footer>
+
+</main><!-- /login-wrap -->
+
+<!-- ════════════════════════════════════════════════
+     AUTH HELPERS — inlined (shared/auth.js subset)
+     ════════════════════════════════════════════════ -->
+<script>
+/* ── shared/auth.js — inlined ───────────────────────────────────────────── */
+var TF_API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? 'http://localhost:3000' : window.location.origin;
+
+var TF_KEYS = { token:'tf_token', user:'tf_user', role:'role', saToken:'sa_token', saTokenAlt:'superadmin_token', saAdminEmail:'sa_admin_email' };
+
+function getToken()   { return localStorage.getItem(TF_KEYS.token) || localStorage.getItem('authToken') || localStorage.getItem('token') || ''; }
+function getSaToken() { return localStorage.getItem(TF_KEYS.saToken) || localStorage.getItem(TF_KEYS.saTokenAlt) || null; }
+function getAuthToken() {
+  var t = getToken();
+  if (!t) console.warn('⚠️ [auth] No token found'); else console.log('🔑 [auth] Token:', t.substring(0,20)+'…');
+  return t;
+}
+function getUser() { try { return JSON.parse(localStorage.getItem(TF_KEYS.user) || 'null'); } catch(e) { return null; } }
+function getRole() { return localStorage.getItem(TF_KEYS.role) || (getUser() || {}).role || ''; }
+function isLoggedIn() { return !!(getToken() && getUser()); }
+
+function saveSession(token, user, role) {
+  localStorage.setItem(TF_KEYS.token, token);
+  localStorage.setItem(TF_KEYS.user, JSON.stringify(user));
+  localStorage.setItem(TF_KEYS.role, role);
+}
+function clearSession() {
+  localStorage.removeItem(TF_KEYS.token);
+  localStorage.removeItem(TF_KEYS.user);
+  localStorage.removeItem(TF_KEYS.role);
+}
+function saveSaSession(token, adminEmail) {
+  localStorage.setItem(TF_KEYS.saToken, token);
+  localStorage.setItem(TF_KEYS.saTokenAlt, token);
+  if (adminEmail) localStorage.setItem(TF_KEYS.saAdminEmail, adminEmail);
+}
+function clearSaSession() {
+  localStorage.removeItem(TF_KEYS.saToken);
+  localStorage.removeItem(TF_KEYS.saTokenAlt);
+  localStorage.removeItem(TF_KEYS.saAdminEmail);
+}
+function redirectByRole(role, base) {
+  base = base || '..';
+  if (role === 'superadmin')   window.location.href = base + '/superadmin/superadmin.html';
+  else if (role === 'staff')   window.location.href = base + '/table/table.html';
+  else                         window.location.href = base + '/services/services.html';
+}
+function redirectToLogin(base) {
+  base = base || '..';
+  window.location.replace(base + '/login/login.html');
+}
+function tfAuthHeaders() { return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() }; }
+function saAuthHeaders() { return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getSaToken() }; }
+</script>
+
+<script>
+/* ── shared/api.js — minimal inline ────────────────────────────────────── */
+function tfApiBase() {
+  if (typeof TF_API_BASE !== 'undefined' && TF_API_BASE) return TF_API_BASE;
+  return (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:3000' : window.location.origin;
+}
+function tfPost(url, body) {
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+    body: JSON.stringify(body),
+  });
+}
+</script>
+
+<script src="/assets/js/shared/staff-manager.js"></script>
+<script src="/assets/js/shared/role-registry.js"></script>
+<script src="/assets/js/shared/role-priority.js"></script>
+<script src="/assets/js/shared/ui-visibility.js"></script>
+<script src="/assets/js/shared/current-staff.js"></script>
+<script src="/login/login.js"></script>
+
+<!-- ════════════════════════════════════════════════
+     SESSION MANAGER — auto-login on restart
+     Phase 4A: validates existing token, restores
+     workspace, skips login if session is live.
+     ════════════════════════════════════════════════ -->
+<script>
+/* ── session-manager.js — inlined (auto-login subset) ───────────────────── */
+(function () {
+  'use strict';
+
+  var SM_KEYS = {
+    workspace:      'tf_workspace',
+    cart:           'tf_cart',
+    crashFlag:      'tf_crash_flag',
+    recoveryState:  'tf_recovery_state',
+    sessionVersion: 'tf_session_v',
+    lastValidated:  'tf_token_validated',
+  };
+
+  var SESSION_VERSION = '1';
+
+  (function _checkVersion() {
+    if (localStorage.getItem(SM_KEYS.sessionVersion) !== SESSION_VERSION) {
+      localStorage.removeItem(SM_KEYS.workspace);
+      localStorage.removeItem(SM_KEYS.cart);
+      localStorage.setItem(SM_KEYS.sessionVersion, SESSION_VERSION);
+    }
+  })();
+
+  localStorage.removeItem(SM_KEYS.crashFlag);
+  localStorage.setItem(SM_KEYS.recoveryState, 'clean');
+
+  function _smSafeGet(key) {
+    try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : null; }
+    catch (e) { localStorage.removeItem(key); return null; }
+  }
+  function _getWorkspace() { return _smSafeGet(SM_KEYS.workspace); }
+  function _clearWorkspace() { localStorage.removeItem(SM_KEYS.workspace); }
+
+  // Show / hide restore overlay
+  function _showOverlay() {
+    var el = document.getElementById('sessionOverlay');
+    if (el) el.classList.add('active');
+  }
+  function _hideOverlay() {
+    var el = document.getElementById('sessionOverlay');
+    if (el) el.classList.remove('active');
+  }
+
+  async function autoLoginCheck() {
+    var LOGGED_OUT_KEY = 'tf_logged_out';
+    if (localStorage.getItem(LOGGED_OUT_KEY) === '1') {
+      console.info('[SM] autoLoginCheck: explicit logout flag — skipping auto-login.');
+      localStorage.removeItem(LOGGED_OUT_KEY);
+      return;
+    }
+
+    var token = getToken();
+    var user  = getUser();
+    if (!token || !user) return;
+
+    console.info('[SM] Existing session detected — validating…');
+
+    // Show overlay instead of mutating the login button
+    _showOverlay();
+
+    var base = tfApiBase();
+    var valid = false;
+    var offline = false;
+
+    try {
+      var res = await fetch(base + '/api/settings', {
+        method: 'GET',
+        headers: { 'Authorization': 'Bearer ' + token },
+      });
+      if (res.status === 401 || res.status === 403) {
+        clearSession();
+        _clearWorkspace();
+        _hideOverlay();
+        console.info('[SM] Session expired — login required.');
+        return;
+      }
+      valid = true;
+      localStorage.setItem(SM_KEYS.lastValidated, new Date().toISOString());
+    } catch (e) {
+      valid   = true;
+      offline = true;
+      console.warn('[SM] Server unreachable — using cached session (offline mode).');
+    }
+
+    if (!valid) {
+      _hideOverlay();
+      return;
+    }
+
+    var role = getRole();
+    console.info('[SM] Auto-login OK. Role:', role, offline ? '(offline)' : '');
+
+    var ws        = _getWorkspace();
+    var savedPage = ws && ws.page ? ws.page : '';
+    console.info('[SM] Saved workspace page:', savedPage || '(none)');
+
+    var base2 = '..';
+
+    if (savedPage === 'table') {
+      window.location.replace(base2 + '/table/table.html');
+      return;
+    }
+    if (savedPage === 'kitchen') {
+      window.location.replace(base2 + '/kitchen/kitchen.html');
+      return;
+    }
+    if (savedPage === 'services' && role !== 'staff' && role !== 'superadmin') {
+      window.location.replace(base2 + '/services/services.html');
+      return;
+    }
+
+    redirectByRole(role);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', autoLoginCheck);
+  } else {
+    autoLoginCheck();
+  }
+
+  window.TFSession = window.TFSession || {};
+  window.TFSession.autoLoginCheck = autoLoginCheck;
+})();
+</script>
+
+<!-- Mark body as ready after everything painted -->
+<script>
+  document.body.classList.add('ready');
+</script>
+</body>
+</html>

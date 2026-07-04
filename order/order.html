@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#6366f1">
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self' https: data: blob:;
+  script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://fonts.googleapis.com;
+  frame-src https://api.razorpay.com https://checkout.razorpay.com;
+  connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com;
+  img-src 'self' data: https: blob:;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com data:;
+">
+<title>Menu</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style"
+  href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+  onload="this.onload=null;this.rel='stylesheet'">
+<noscript>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+</noscript>
+<link rel="stylesheet" href="order.css">
+<!-- Phase 6.0: Razorpay Checkout SDK (loaded async — only used when online payments enabled) -->
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<style>
+/* ── Phase 6.0: Payment Sheet ────────────────────────────────────────── */
+.pay-sheet-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  z-index: 399; display: none;
+}
+#pay-sheet {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--surface, #fff); border-radius: 20px 20px 0 0;
+  padding: 24px 20px 36px; z-index: 400;
+  transform: translateY(100%); transition: transform .3s ease;
+  box-shadow: 0 -4px 32px rgba(0,0,0,.12);
+}
+#pay-sheet.open { transform: translateY(0); }
+.pay-sheet-handle {
+  width: 40px; height: 4px; background: #d1d5db; border-radius: 2px;
+  margin: 0 auto 20px; display: block;
+}
+.pay-sheet-title { font-size: 17px; font-weight: 700; color: var(--text-primary, #111); margin-bottom: 4px; }
+.pay-sheet-sub   { font-size: 13px; color: var(--text-secondary, #6b7280); margin-bottom: 4px; }
+.pay-sheet-amount{ font-size: 28px; font-weight: 800; color: var(--accent, #6366f1); margin: 8px 0 4px; }
+.pay-sheet-hint  { font-size: 12px; color: var(--text-secondary, #6b7280); margin-bottom: 20px; }
+.pay-sheet-error {
+  display: none; background: #fee2e2; color: #dc2626;
+  border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px;
+}
+.pay-btn {
+  width: 100%; padding: 15px; border-radius: 12px; border: none;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: opacity .15s;
+}
+.pay-btn:disabled { opacity: .6; cursor: not-allowed; }
+.pay-btn-online { background: #6366f1; color: #fff; margin-bottom: 10px; }
+.pay-btn-cash   { background: #f3f4f6; color: #374151; }
+.btn-spinner {
+  width: 16px; height: 16px; border: 2px solid currentColor;
+  border-top-color: transparent; border-radius: 50%;
+  animation: spin .7s linear infinite; display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+<body>
+
+<!-- ══ LOADING SCREEN ══════════════════════════════════════════ -->
+<div id="screen-loading" class="screen active">
+  <div class="loading-content">
+    <div class="spinner"></div>
+    <p class="loading-text">Loading menu…</p>
+  </div>
+</div>
+
+<!-- ══ ERROR SCREEN ════════════════════════════════════════════ -->
+<div id="screen-error" class="screen">
+  <div class="error-content">
+    <div class="error-icon" id="error-icon">⚠️</div>
+    <h2 class="error-title" id="error-title">Something went wrong</h2>
+    <p class="error-body" id="error-body">Please scan the QR code again or ask staff for assistance.</p>
+    <button class="btn-retry" id="btn-retry" onclick="retryFromStart()">Try Again</button>
+  </div>
+</div>
+
+<!-- ══ WELCOME SCREEN ══════════════════════════════════════════ -->
+<div id="screen-welcome" class="screen">
+  <div class="welcome-content">
+    <div class="welcome-logo-wrap" id="welcome-logo-wrap">
+      <img id="welcome-logo" class="welcome-logo" src="" alt="Restaurant Logo" style="display:none">
+      <div id="welcome-logo-fallback" class="welcome-logo-fallback">🍽️</div>
+    </div>
+    <h1 class="welcome-rest-name" id="welcome-rest-name">Our Restaurant</h1>
+    <div class="welcome-table-badge" id="welcome-table-badge">Table —</div>
+    <p class="welcome-msg" id="welcome-msg">Welcome! Browse our menu below.</p>
+    <button class="btn-start" onclick="showMenu()">Browse Menu</button>
+    <div class="welcome-address" id="welcome-address"></div>
+  </div>
+</div>
+
+<!-- ══ MENU SCREEN ═════════════════════════════════════════════ -->
+<div id="screen-menu" class="screen">
+
+  <!-- Sticky header -->
+  <header class="menu-header">
+    <div class="menu-header-top">
+      <div class="menu-header-brand">
+        <img id="menu-logo" class="menu-logo" src="" alt="" style="display:none">
+        <div class="menu-header-text">
+          <span class="menu-rest-name" id="menu-rest-name">Restaurant</span>
+          <span class="menu-table-label" id="menu-table-label">Table —</span>
+        </div>
+      </div>
+      <button class="btn-icon" onclick="showWelcome()" title="Back to welcome" aria-label="Back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Search bar -->
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="search"
+        id="search-input"
+        class="search-input"
+        placeholder="Search dishes…"
+        autocomplete="off"
+        oninput="handleSearch(this.value)"
+      >
+      <button class="search-clear" id="search-clear" onclick="clearSearch()" style="display:none" aria-label="Clear search">✕</button>
+    </div>
+
+    <!-- Category tabs -->
+    <div class="cat-tabs-wrap">
+      <div class="cat-tabs" id="cat-tabs" role="tablist">
+        <!-- populated by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Menu items -->
+  <main class="menu-body" id="menu-body">
+    <!-- populated by JS -->
+  </main>
+
+  <!-- No-results -->
+  <div class="no-results" id="no-results" style="display:none">
+    <div class="no-results-icon">🔍</div>
+    <p>No dishes found for "<span id="no-results-query"></span>"</p>
+    <button class="btn-clear-search" onclick="clearSearch()">Clear Search</button>
+  </div>
+
+</div><!-- /screen-menu -->
+
+<!-- ══ FLOATING CART BUTTON ════════════════════════════════════ -->
+<button class="cart-fab" id="cart-fab" onclick="openCart()" style="display:none" aria-label="View cart">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
+    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+  </svg>
+  <span class="cart-fab-label">View Cart</span>
+  <span class="cart-fab-badge" id="cart-fab-badge">0</span>
+</button>
+
+<!-- ══ ITEM DETAIL BOTTOM SHEET ════════════════════════════════ -->
+<div class="sheet-backdrop" id="item-sheet-backdrop" onclick="closeItemSheet()"></div>
+<div class="bottom-sheet" id="item-sheet" role="dialog" aria-modal="true" aria-label="Item options">
+  <div class="sheet-handle"></div>
+  <div class="sheet-scroll">
+    <h3 class="sheet-title" id="item-sheet-name"></h3>
+    <p  class="sheet-subtitle" id="item-sheet-price"></p>
+
+    <!-- Size selector (half-full) -->
+    <div class="sheet-section" id="size-section" style="display:none">
+      <p class="sheet-label">Choose size</p>
+      <div class="size-options" id="size-options"></div>
+    </div>
+
+    <!-- Variant selector -->
+    <div class="sheet-section" id="variant-section" style="display:none">
+      <p class="sheet-label">Choose variant</p>
+      <div class="variant-options" id="variant-options"></div>
+    </div>
+
+    <!-- Special instructions -->
+    <div class="sheet-section">
+      <p class="sheet-label">Special instructions <span class="optional-tag">optional</span></p>
+      <textarea
+        id="item-note"
+        class="note-input"
+        placeholder="e.g. Less spicy, no onion, extra cheese…"
+        maxlength="200"
+        rows="2"
+      ></textarea>
+    </div>
+
+    <!-- Quantity + Add -->
+    <div class="sheet-footer">
+      <div class="qty-stepper" id="sheet-qty-stepper">
+        <button class="qty-btn" onclick="sheetQtyChange(-1)" aria-label="Decrease">−</button>
+        <span   class="qty-val" id="sheet-qty-val">1</span>
+        <button class="qty-btn" onclick="sheetQtyChange(+1)" aria-label="Increase">+</button>
+      </div>
+      <button class="btn-add-to-cart" id="btn-add-to-cart" onclick="confirmAddToCart()">
+        Add to Cart — <span id="sheet-line-total">₹0</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CART BOTTOM SHEET ════════════════════════════════════════ -->
+<div class="sheet-backdrop" id="cart-sheet-backdrop" onclick="closeCart()"></div>
+<div class="bottom-sheet cart-sheet" id="cart-sheet" role="dialog" aria-modal="true" aria-label="Your cart">
+  <div class="sheet-handle"></div>
+  <div class="sheet-scroll">
+    <div class="cart-sheet-header">
+      <h3 class="sheet-title">Your Order</h3>
+      <button class="btn-close-sheet" onclick="closeCart()" aria-label="Close">✕</button>
+    </div>
+
+    <!-- Cart item list -->
+    <div id="cart-items-list"></div>
+
+    <!-- Totals block -->
+    <div class="cart-totals" id="cart-totals" style="display:none">
+      <div class="totals-row"><span>Subtotal</span><span id="totals-subtotal">₹0</span></div>
+      <div class="totals-row tax-row" id="totals-tax-row" style="display:none">
+        <span id="totals-tax-label">GST</span><span id="totals-tax-amt">₹0</span>
+      </div>
+      <div class="totals-row totals-grand"><span>Total</span><span id="totals-grand">₹0</span></div>
+    </div>
+
+    <div class="cart-error" id="cart-error" style="display:none"></div>
+
+    <button class="btn-proceed" id="btn-proceed" onclick="proceedToCustomerInfo()">
+      Proceed to Order
+    </button>
+  </div>
+</div>
+
+<!-- ══ CUSTOMER INFO BOTTOM SHEET ══════════════════════════════ -->
+<div class="sheet-backdrop" id="info-sheet-backdrop" onclick="closeCustomerInfo()"></div>
+<div class="bottom-sheet" id="info-sheet" role="dialog" aria-modal="true" aria-label="Your details">
+  <div class="sheet-handle"></div>
+  <div class="sheet-scroll">
+    <div class="cart-sheet-header">
+      <h3 class="sheet-title">Your Details</h3>
+      <button class="btn-close-sheet" onclick="closeCustomerInfo()" aria-label="Close">✕</button>
+    </div>
+    <p class="sheet-subtitle" style="margin-bottom:20px">Optional — helps us personalise your experience.</p>
+
+    <div class="info-field">
+      <label class="info-label" for="cust-name">Name</label>
+      <input  id="cust-name" class="info-input" type="text"  placeholder="e.g. Priya" maxlength="60" autocomplete="name">
+    </div>
+    <div class="info-field">
+      <label class="info-label" for="cust-phone">Mobile</label>
+      <input  id="cust-phone" class="info-input" type="tel" placeholder="e.g. 9876543210" maxlength="15" autocomplete="tel" inputmode="numeric">
+    </div>
+
+    <div class="cart-error" id="info-error" style="display:none"></div>
+
+    <button class="btn-proceed" id="btn-review" onclick="proceedToReview()">
+      Review Order
+    </button>
+  </div>
+</div>
+
+<!-- ══ ORDER REVIEW BOTTOM SHEET ═══════════════════════════════ -->
+<div class="sheet-backdrop" id="review-sheet-backdrop" onclick="closeReview()"></div>
+<div class="bottom-sheet review-sheet" id="review-sheet" role="dialog" aria-modal="true" aria-label="Review your order">
+  <div class="sheet-handle"></div>
+  <div class="sheet-scroll">
+    <div class="cart-sheet-header">
+      <h3 class="sheet-title">Review & Place Order</h3>
+      <button class="btn-close-sheet" onclick="closeReview()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="review-meta">
+      <div class="review-meta-row">
+        <span class="review-meta-label">Restaurant</span>
+        <span class="review-meta-val" id="review-rest-name"></span>
+      </div>
+      <div class="review-meta-row">
+        <span class="review-meta-label">Table</span>
+        <span class="review-meta-val" id="review-table-name"></span>
+      </div>
+    </div>
+
+    <div id="review-items-list"></div>
+
+    <div class="cart-totals review-totals">
+      <div class="totals-row"><span>Subtotal</span><span id="review-subtotal">₹0</span></div>
+      <div class="totals-row tax-row" id="review-tax-row" style="display:none">
+        <span id="review-tax-label">GST</span><span id="review-tax-amt">₹0</span>
+      </div>
+      <div class="totals-row totals-grand"><span>Total</span><span id="review-grand">₹0</span></div>
+    </div>
+
+    <div class="cart-error" id="review-error" style="display:none"></div>
+
+    <button class="btn-proceed btn-place-order" id="btn-place-order" onclick="placeOrder()">
+      Place Order
+    </button>
+  </div>
+</div>
+
+<!-- ══ ORDER CONFIRMATION SCREEN ═══════════════════════════════ -->
+<div id="screen-confirm" class="screen">
+  <div class="confirm-content">
+    <div class="confirm-icon-wrap">
+      <div class="confirm-icon">✓</div>
+    </div>
+    <h2 class="confirm-heading">Order Placed!</h2>
+    <p  class="confirm-sub">Your order has been received.</p>
+
+    <div class="confirm-card">
+      <div class="confirm-row">
+        <span class="confirm-label">Order #</span>
+        <span class="confirm-val confirm-order-num" id="confirm-order-num"></span>
+      </div>
+      <div class="confirm-row">
+        <span class="confirm-label">Table</span>
+        <span class="confirm-val" id="confirm-table"></span>
+      </div>
+      <div class="confirm-row">
+        <span class="confirm-label">Items</span>
+        <span class="confirm-val" id="confirm-item-count"></span>
+      </div>
+      <div class="confirm-row">
+        <span class="confirm-label">Total</span>
+        <span class="confirm-val confirm-total" id="confirm-total"></span>
+      </div>
+      <div class="confirm-row" id="confirm-payment-row" style="display:none">
+        <span class="confirm-label">Payment</span>
+        <span class="confirm-val" id="confirm-payment-val"></span>
+      </div>
+    </div>
+
+    <p class="confirm-wait-msg">⏳ Your food is being prepared. Please wait at your table.</p>
+
+    <button class="btn-start" style="margin-top:8px" onclick="returnToMenu()">Back to Menu</button>
+  </div>
+</div>
+
+<!-- ══ PHASE 6.0: PAYMENT BOTTOM SHEET ═════════════════════════════ -->
+<div class="pay-sheet-backdrop" id="pay-sheet-backdrop" onclick="window.payWithCash && _closePaymentSheetOnBackdrop()" style="display:none"></div>
+<div id="pay-sheet" role="dialog" aria-modal="true" aria-label="Choose payment method">
+  <span class="pay-sheet-handle"></span>
+  <div class="pay-sheet-title">How would you like to pay?</div>
+  <div class="pay-sheet-sub" id="pay-sheet-order"></div>
+  <div class="pay-sheet-amount" id="pay-sheet-amount"></div>
+  <p class="pay-sheet-hint" id="pay-sheet-hint"></p>
+  <div class="pay-sheet-error" id="pay-sheet-error"></div>
+  <button class="pay-btn pay-btn-online" id="pay-btn-online" onclick="payWithRazorpay()">💳 Pay Online</button>
+  <button class="pay-btn pay-btn-cash"   id="pay-btn-cash"   onclick="payWithCash()">💵 Pay at Counter / After Meal</button>
+</div>
+
+<script>
+// Allow backdrop tap only when cash option is visible (i.e., policy allows cash)
+function _closePaymentSheetOnBackdrop() {
+  const cashBtn = document.getElementById('pay-btn-cash');
+  if (cashBtn && cashBtn.style.display !== 'none') {
+    window.payWithCash && window.payWithCash();
+  }
+}
+</script>
+
+<script src="order.js"></script>
+</body>
+</html>

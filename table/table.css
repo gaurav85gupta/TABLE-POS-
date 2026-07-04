@@ -1,0 +1,2145 @@
+/* ══════════════════════════════════════════════════════
+   table.css — NextGenAutomations POS — Phase 7K.1G
+   Table Page · Enterprise Floor Management System
+   ══════════════════════════════════════════════════════ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Theme tokens ───────────────────────────────────────── */
+:root {
+  /* Core palette */
+  --bg:           #0d0f14;
+  --surface:      #13161d;
+  --surface-2:    #191d26;
+  --card:         #1c2030;
+  --border:       rgba(255,255,255,0.07);
+  --border-hover: rgba(255,255,255,0.15);
+
+  /* Text */
+  --text-primary: #eef0f6;
+  --text-sub:     #8b93a8;
+  --text-muted:   #4d5568;
+
+  /* Brand */
+  --accent:       #4f8ef7;
+  --accent-dim:   rgba(79,142,247,0.15);
+
+  /* Table states */
+  --st-available:  #22c55e;
+  --st-available-bg: rgba(34,197,94,0.10);
+  --st-available-border: rgba(34,197,94,0.25);
+
+  --st-running:    #f59e0b;
+  --st-running-bg: rgba(245,158,11,0.10);
+  --st-running-border: rgba(245,158,11,0.30);
+
+  /* O1: KOT Sent — amber/yellow, distinct from running orange */
+  --st-kot-sent:        #eab308;
+  --st-kot-sent-bg:     rgba(234,179,8,0.12);
+  --st-kot-sent-border: rgba(234,179,8,0.35);
+
+  /* O3: Paid — emerald/teal, distinct from pending red */
+  --st-paid:        #10b981;
+  --st-paid-bg:     rgba(16,185,129,0.10);
+  --st-paid-border: rgba(16,185,129,0.30);
+
+  --st-printed:    #60a5fa;
+  --st-printed-bg: rgba(96,165,250,0.10);
+  --st-printed-border: rgba(96,165,250,0.25);
+
+  --st-pending:    #f43f5e;
+  --st-pending-bg: rgba(244,63,94,0.10);
+  --st-pending-border: rgba(244,63,94,0.30);
+
+  --st-reserved:   #a78bfa;
+  --st-reserved-bg: rgba(167,139,250,0.10);
+  --st-reserved-border: rgba(167,139,250,0.25);
+
+  /* Phase 7E.4 — On Hold */
+  --st-on-hold:        #fb923c;
+  --st-on-hold-bg:     rgba(251,146,60,0.10);
+  --st-on-hold-border: rgba(251,146,60,0.35);
+
+  /* Sidebar */
+  --sidebar-w:    240px;
+  --sidebar-bg:   #111420;
+
+  /* 7K.1G.1 — Floor layout spacing system */
+  --floor-pad:        22px;
+  --floor-gap:        14px;
+  --card-min:         172px;
+  --card-max:         220px;
+  --card-radius:      14px;
+  --card-pad:         16px;
+  --card-min-h:       156px;
+  --stats-h:          44px;
+  --legend-h:         36px;
+
+  /* Motion */
+  --ease:         cubic-bezier(0.4,0,0.2,1);
+  --dur:          0.2s;
+}
+
+/* Light mode */
+body.light {
+  --bg:           #f0f2f7;
+  --surface:      #ffffff;
+  --surface-2:    #f7f8fc;
+  --card:         #ffffff;
+  --border:       rgba(0,0,0,0.08);
+  --border-hover: rgba(0,0,0,0.18);
+  --text-primary: #111827;
+  --text-sub:     #4b5563;
+  --text-muted:   #9ca3af;
+  --sidebar-bg:   #1a1f2e;
+
+  --st-available-bg: rgba(34,197,94,0.08);
+  --st-running-bg:   rgba(245,158,11,0.08);
+  --st-kot-sent-bg:  rgba(234,179,8,0.09);
+  --st-paid-bg:      rgba(16,185,129,0.08);
+  --st-printed-bg:   rgba(96,165,250,0.08);
+  --st-pending-bg:   rgba(244,63,94,0.08);
+  --st-reserved-bg:  rgba(167,139,250,0.08);
+  --st-on-hold-bg:   rgba(251,146,60,0.09);
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Layout shell ───────────────────────────────────────── */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Top Header ─────────────────────────────────────────── */
+.top-header {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  min-height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  gap: 12px;
+  z-index: 100;
+  position: relative;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* hamburger removed — sidebar cleanup */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: blink 2.5s ease infinite;
+}
+.brand-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+/* Floor selector (center) */
+.header-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.floor-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.floor-tab {
+  padding: 5px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  white-space: nowrap;
+}
+.floor-tab:hover   { background: var(--surface-2); color: var(--text-primary); }
+.floor-tab.active  {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(79,142,247,0.35);
+}
+
+/* Right icon row */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.hdr-btn {
+  width: 36px; height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-family: inherit;
+  font-weight: 600;
+  position: relative;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.hdr-btn:hover { background: var(--surface-2); color: var(--text-primary); }
+.hdr-btn svg   { width: 18px; height: 18px; }
+
+.hdr-btn-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: auto;
+  padding: 0 10px;
+}
+.hdr-btn-label span { font-size: 0.68rem; line-height: 1; }
+
+.hdr-divider {
+  width: 1px; height: 24px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+/* Notification badge */
+.notif-badge {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 8px; height: 8px;
+  background: var(--st-pending);
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+}
+
+/* ── Main content area ──────────────────────────────────── */
+.main-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* settings-sidebar removed — sidebar cleanup */
+
+/* ── Table View ─────────────────────────────────────────── */
+.table-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Stats bar */
+.stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 20px;
+  height: var(--stats-h);
+  min-height: var(--stats-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.stats-bar::-webkit-scrollbar { display: none; }
+
+.stat-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.15s, background 0.15s;
+  cursor: default;
+}
+.stat-chip:hover { border-color: var(--border-hover); background: var(--card); }
+.stat-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.stat-chip.all    { color: var(--text-primary); }
+.stat-chip.avail  .stat-dot { background: var(--st-available); }
+.stat-chip.run    .stat-dot { background: var(--st-running); }
+.stat-chip.kot    .stat-dot { background: var(--st-kot-sent); box-shadow: 0 0 5px var(--st-kot-sent); }
+.stat-chip.paid   .stat-dot { background: var(--st-paid); box-shadow: 0 0 5px var(--st-paid); }
+.stat-chip.print  .stat-dot { background: var(--st-printed); }
+.stat-chip.pay    .stat-dot { background: var(--st-pending); box-shadow: 0 0 6px var(--st-pending); }
+.stat-chip.res    .stat-dot { background: var(--st-reserved); }
+.stat-chip.hold   .stat-dot { background: var(--st-on-hold); box-shadow: 0 0 5px var(--st-on-hold); } /* Phase 7E.4 */
+
+.stats-revenue {
+  margin-left: auto;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--st-available);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Refresh info */
+.refresh-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 20px;
+  margin-left: auto;
+}
+.refresh-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+#refresh-countdown {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Table grid container */
+.floor-section {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--floor-pad);
+  display: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.floor-section::-webkit-scrollbar { width: 5px; }
+.floor-section::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.floor-section.active { display: block; }
+
+.floor-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.floor-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-min), var(--card-max)));
+  gap: var(--floor-gap);
+}
+
+/* ── Table Card ─────────────────────────────────────────── */
+.table-card {
+  position: relative;
+  border-radius: var(--card-radius);
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  padding: var(--card-pad);
+  cursor: pointer;
+  user-select: none;
+  transition: transform var(--dur) var(--ease),
+              box-shadow var(--dur) var(--ease),
+              border-color var(--dur) var(--ease),
+              background var(--dur) var(--ease);
+  min-height: var(--card-min-h);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: visible;
+}
+
+.table-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.32);
+}
+.table-card:active { transform: scale(0.98); }
+
+/* State-based styling — 7K.1G.3: Occupancy Status Visual System */
+.table-card.available {
+  border-color: var(--st-available-border);
+  background: linear-gradient(160deg, var(--card) 0%, var(--st-available-bg) 100%);
+}
+.table-card.available:hover {
+  border-color: var(--st-available);
+  box-shadow: 0 6px 24px rgba(34,197,94,0.18);
+}
+
+.table-card.running {
+  border-color: var(--st-running-border);
+  background: linear-gradient(160deg, var(--card) 0%, var(--st-running-bg) 100%);
+}
+.table-card.running:hover {
+  border-color: var(--st-running);
+  box-shadow: 0 6px 24px rgba(245,158,11,0.18);
+}
+
+/* O1: KOT Sent — amber/yellow */
+.table-card.kot_sent {
+  border-color: var(--st-kot-sent-border);
+  background: linear-gradient(160deg, var(--card) 0%, var(--st-kot-sent-bg) 100%);
+}
+.table-card.kot_sent:hover {
+  border-color: var(--st-kot-sent);
+  box-shadow: 0 6px 24px rgba(234,179,8,0.2);
+}
+.table-card.kot_sent .table-status-dot {
+  animation: pulse-amber 2s ease infinite;
+}
+
+/* O3: Paid — emerald green, payment confirmed */
+.table-card.paid {
+  border-color: var(--st-paid-border);
+  background: linear-gradient(160deg, var(--card) 0%, var(--st-paid-bg) 100%);
+  animation: paidPulse 3s ease-in-out infinite;
+}
+.table-card.paid:hover {
+  border-color: var(--st-paid);
+  box-shadow: 0 6px 24px rgba(16,185,129,0.2);
+}
+
+.table-card.printed {
+  border-color: var(--st-printed-border);
+  background: linear-gradient(160deg, var(--card) 0%, var(--st-printed-bg) 100%);
+}
+.table-card.printed:hover {
+  border-color: var(--st-printed);
+  box-shadow: 0 6px 24px rgba(96,165,250,0.18);
+}
+
+.table-card.pending {
+  border-color: var(--st-pending-border);
+  background: linear-gradient(160deg, var(--card) 0%, var(--st-pending-bg) 100%);
+}
+.table-card.pending:hover {
+  border-color: var(--st-pending);
+  box-shadow: 0 6px 24px rgba(244,63,94,0.2);
+}
+.table-card.pending .table-status-dot {
+  animation: pulse-red 1.5s ease infinite;
+}
+
+.table-card.reserved {
+  border-color: var(--st-reserved-border);
+  background: linear-gradient(160deg, var(--card) 0%, var(--st-reserved-bg) 100%);
+}
+.table-card.reserved:hover {
+  border-color: var(--st-reserved);
+  box-shadow: 0 6px 24px rgba(167,139,250,0.18);
+}
+
+/* Phase 7E.4 — On Hold card */
+.table-card.on_hold {
+  border-color: var(--st-on-hold-border);
+  background: linear-gradient(160deg, var(--card) 0%, var(--st-on-hold-bg) 100%);
+  animation: holdPulse 2.8s ease-in-out infinite;
+}
+.table-card.on_hold:hover {
+  border-color: var(--st-on-hold);
+  box-shadow: 0 6px 24px rgba(251,146,60,0.22);
+}
+@keyframes holdPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251,146,60,0); }
+  50%       { box-shadow: 0 0 0 4px rgba(251,146,60,0.15); }
+}
+
+/* Card inner */
+.table-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.table-number {
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+/* 7K.1G.3 — Status dot: larger, higher visibility */
+.table-status-dot {
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+  border: 2px solid var(--card);
+}
+.available  .table-status-dot { background: var(--st-available); box-shadow: 0 0 7px var(--st-available); }
+.running    .table-status-dot { background: var(--st-running);   box-shadow: 0 0 7px var(--st-running);   }
+.kot_sent   .table-status-dot { background: var(--st-kot-sent);  box-shadow: 0 0 9px var(--st-kot-sent);  }
+.paid       .table-status-dot { background: var(--st-paid);      box-shadow: 0 0 8px var(--st-paid);      }
+.printed    .table-status-dot { background: var(--st-printed);   box-shadow: 0 0 7px var(--st-printed);   }
+.pending    .table-status-dot { background: var(--st-pending);   box-shadow: 0 0 9px var(--st-pending);   }
+.reserved   .table-status-dot { background: var(--st-reserved);  box-shadow: 0 0 7px var(--st-reserved);  }
+.on_hold    .table-status-dot { background: var(--st-on-hold);   box-shadow: 0 0 8px var(--st-on-hold); animation: holdDotBlink 1.4s ease-in-out infinite; }
+@keyframes holdDotBlink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* 7K.1G.2 — Status label: clearer, consistent sizing */
+.table-status-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  margin-top: 1px;
+}
+.available  .table-status-label { color: var(--st-available); }
+.running    .table-status-label { color: var(--st-running);   }
+.kot_sent   .table-status-label { color: var(--st-kot-sent);  }
+.paid       .table-status-label { color: var(--st-paid);      }
+.printed    .table-status-label { color: var(--st-printed);   }
+.pending    .table-status-label { color: var(--st-pending);   }
+.reserved   .table-status-label { color: var(--st-reserved);  }
+.on_hold    .table-status-label { color: var(--st-on-hold);   }
+
+.table-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.table-elapsed {
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-sub);
+  letter-spacing: 0.01em;
+}
+
+.table-amount {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.running  .table-amount { color: var(--st-running); }
+.kot_sent .table-amount { color: var(--st-kot-sent); }
+.paid     .table-amount { color: var(--st-paid); }
+.printed  .table-amount { color: var(--st-printed); }
+.pending  .table-amount { color: var(--st-pending); }
+
+.table-note {
+  font-size: 0.74rem;
+  color: var(--text-sub);
+  line-height: 1.35;
+}
+
+/* 7K.1G.2 — Table item count badge */
+.table-item-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-sub);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  width: fit-content;
+}
+
+.table-bottom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.table-waiter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  overflow: hidden;
+  transition: color 0.2s;
+}
+
+/* Phase 7F.3.5 — Assign / Change waiter button on table card */
+.table-assign-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 2px 6px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-dim, rgba(99,102,241,0.12));
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, opacity 0.15s;
+  line-height: 1.2;
+}
+.table-assign-btn:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.table-assign-btn svg {
+  flex-shrink: 0;
+}
+
+/* 7E.1.1: waiter assigned — highlight the badge */
+.table-waiter--assigned {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--accent-dim);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  letter-spacing: 0.01em;
+}
+
+/* Phase 7F.3.5 — unassigned chip hidden; assign button handles the CTA */
+.waiter-chip--unassigned {
+  display: none;
+}
+/* Phase fix — assigned chip style */
+.waiter-chip--assigned {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.table-covers {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+.table-covers svg { width: 11px; height: 11px; }
+
+/* Phase 7E.2 — Guest badge (replaces .table-covers SVG badge) */
+.table-guest-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  transition: color 0.2s, background 0.2s;
+}
+.table-guest-badge--active {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* Available card center content */
+.available-icon {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.15;
+}
+.available-icon svg { width: 32px; height: 32px; }
+
+/* ── Legend ─────────────────────────────────────────────── */
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  height: var(--legend-h);
+  min-height: var(--legend-h);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.legend-row::-webkit-scrollbar { display: none; }
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.legend-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+}
+
+/* ── Animations ─────────────────────────────────────────── */
+@keyframes blink {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.4; }
+}
+@keyframes pulse-red {
+  0%,100% { box-shadow: 0 0 8px var(--st-pending); }
+  50%      { box-shadow: 0 0 18px var(--st-pending); }
+}
+/* O1: pulsing amber for KOT Sent dot */
+@keyframes pulse-amber {
+  0%,100% { box-shadow: 0 0 6px var(--st-kot-sent); }
+  50%      { box-shadow: 0 0 16px var(--st-kot-sent); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.table-card { animation: fadeUp 0.3s var(--ease) both; }
+
+/* Stagger cards */
+.table-card:nth-child(1)  { animation-delay: 0.03s; }
+.table-card:nth-child(2)  { animation-delay: 0.06s; }
+.table-card:nth-child(3)  { animation-delay: 0.09s; }
+.table-card:nth-child(4)  { animation-delay: 0.12s; }
+.table-card:nth-child(5)  { animation-delay: 0.15s; }
+.table-card:nth-child(6)  { animation-delay: 0.18s; }
+.table-card:nth-child(7)  { animation-delay: 0.21s; }
+.table-card:nth-child(8)  { animation-delay: 0.24s; }
+
+/* ── Theme toggle ───────────────────────────────────────── */
+.theme-btn {
+  font-size: 0.85rem;
+}
+
+/* ── Responsive ─────────────────────────────────────────── */
+
+/* 7K.1G.8 — Tablet / small screens */
+@media (max-width: 900px) {
+  :root {
+    --card-min: 148px;
+    --card-max: 1fr;
+    --floor-pad: 16px;
+    --floor-gap: 11px;
+  }
+}
+
+@media (max-width: 768px) {
+  .table-grid { grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); }
+  .floor-section { padding: var(--floor-pad); }
+  .floor-tabs { overflow-x: auto; }
+  .header-center { flex: 0; }
+  .brand-name { display: none; }
+}
+
+@media (max-width: 480px) {
+  :root { --card-min: 140px; }
+  .table-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-bar { padding: 0 12px; gap: 5px; }
+}
+
+/* 7K.1G.8 — 27-inch POS display (1920+ wide) */
+@media (min-width: 1600px) {
+  :root {
+    --card-min: 188px;
+    --card-max: 240px;
+    --floor-pad: 28px;
+    --floor-gap: 16px;
+    --card-pad: 18px;
+    --card-min-h: 166px;
+  }
+}
+
+/* POS monitor 1366×768 — optimized */
+@media (max-height: 800px) {
+  .top-header { height: 50px; min-height: 50px; }
+  :root {
+    --stats-h: 40px;
+    --legend-h: 32px;
+    --card-min-h: 132px;
+    --card-pad: 12px;
+    --floor-pad: 14px 16px;
+    --floor-gap: 11px;
+  }
+}
+/* ═══════════════════════════════════════════════════════════
+   O4: CLEAR TABLE READY — visual cue on paid table cards
+   Adds a subtle "Ready to clear" label so staff know the
+   table needs to be physically cleared and reset.
+════════════════════════════════════════════════════════════ */
+
+/* Paid cards get a faint pulse to indicate action needed */
+.table-card.paid {
+  animation: paidPulse 3s ease-in-out infinite;
+}
+@keyframes paidPulse {
+  0%, 100% { box-shadow: 0 2px 8px rgba(16,185,129,0.08); }
+  50%       { box-shadow: 0 4px 18px rgba(16,185,129,0.22); }
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   Phase 7E.3.1 — Table Transfer Button & Modal
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Transfer button on active table cards ─────────────────── */
+.table-transfer-btn {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid rgba(79,142,247,0.35);
+}
+.table-transfer-btn:hover {
+  background: rgba(79,142,247,0.12);
+  border-color: var(--accent);
+}
+
+/* ── Transfer modal overlay ────────────────────────────────── */
+.transfer-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeInOverlay 0.18s ease;
+}
+@keyframes fadeInOverlay {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.transfer-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 0;
+  width: min(460px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+  animation: slideUpModal 0.2s ease;
+}
+@keyframes slideUpModal {
+  from { transform: translateY(16px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.transfer-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.transfer-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.transfer-modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-2, var(--bg));
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.transfer-modal-close:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+/* ── Source chip ───────────────────────────────────────────── */
+.transfer-modal-source {
+  padding: 16px 20px 4px;
+  text-align: center;
+}
+.transfer-source-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.transfer-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+.transfer-source-id {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.transfer-source-amount {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.transfer-source-status {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: rgba(99,102,241,0.12);
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.transfer-source-status.running   { background: rgba(139,92,246,0.12); color: var(--st-running); }
+.transfer-source-status.kot_sent  { background: rgba(245,158,11,0.12);  color: var(--st-kot-sent); }
+.transfer-source-status.printed   { background: rgba(59,130,246,0.12);  color: var(--st-printed); }
+.transfer-source-status.pending   { background: rgba(239,68,68,0.12);   color: var(--st-pending); }
+.transfer-arrow-line {
+  color: var(--muted);
+  margin: 8px 0 4px;
+}
+.transfer-arrow-line svg { width: 20px; height: 20px; }
+
+/* ── Target table grid ─────────────────────────────────────── */
+.transfer-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+  padding: 12px 20px 16px;
+}
+.transfer-target-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  font-family: inherit;
+}
+.transfer-target-btn:hover {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb, 99,102,241), 0.06);
+  transform: translateY(-1px);
+}
+.transfer-target-btn.selected {
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb, 99,102,241), 0.14);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb, 99,102,241), 0.18);
+}
+.transfer-target-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.transfer-target-floor {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.transfer-target-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--st-available);
+  background: rgba(16,185,129,0.1);
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+.transfer-no-tables {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 20px 0;
+}
+
+/* ── Confirm row ───────────────────────────────────────────── */
+.transfer-modal-confirm {
+  border-top: 1px solid var(--border);
+  padding: 14px 20px 18px;
+  animation: fadeInOverlay 0.15s ease;
+}
+.transfer-confirm-text {
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.transfer-confirm-text strong { color: var(--accent); }
+.transfer-warn {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.transfer-confirm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.transfer-btn-cancel {
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.transfer-btn-cancel:hover { background: var(--border); color: var(--text); }
+.transfer-btn-confirm {
+  padding: 8px 20px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.15s;
+}
+.transfer-btn-confirm:hover   { opacity: 0.88; }
+.transfer-btn-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+/* ═══════════════════════════════════════════════════════════
+   Phase 7E.3.2 — Table Merge Button, Badge & Modal
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Action row: Transfer + Merge + Split ─────────────────── */
+/* ══ 7K.1G.6 — TABLE ACTION SYSTEM STANDARDIZATION ══════════
+   Unified action button grid: consistent height, spacing, colors
+   ═══════════════════════════════════════════════════════════ */
+.table-action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  width: 100%;
+}
+/* Hold/Resume + Transfer each take half; Merge + Split each take half */
+.table-action-row .table-transfer-btn,
+.table-action-row .table-merge-btn {
+  grid-column: auto;
+  margin-top: 0;
+  min-width: 0;
+}
+/* Split button spans full width at bottom */
+.table-action-row .table-split-btn {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+/* Resume takes full width on hold cards */
+.table-action-row .table-resume-btn {
+  grid-column: 1 / -1;
+}
+/* Clear takes full width on paid cards */
+.table-action-row .table-clear-btn {
+  grid-column: 1 / -1;
+}
+
+/* ── Shared action button base ─────────────────────────────── */
+.table-action-row button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.35px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  font-family: inherit;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.table-action-row button svg {
+  width: 11px; height: 11px; flex-shrink: 0;
+}
+
+/* ── Merge button ──────────────────────────────────────────── */
+.table-merge-btn {
+  color: #f59e0b;
+  background: transparent;
+  border: 1px solid rgba(245,158,11,0.35);
+}
+.table-merge-btn:hover {
+  background: rgba(245,158,11,0.12);
+  border-color: #f59e0b;
+}
+
+/* ── Merged tables badge on primary card ───────────────────── */
+.table-merged-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #f59e0b;
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.25);
+  padding: 2px 7px;
+  border-radius: 10px;
+  margin-top: 2px;
+  margin-bottom: 0;
+  align-self: flex-start;
+}
+
+/* ── Merge modal overlay ───────────────────────────────────── */
+.merge-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeInOverlay 0.18s ease;
+}
+
+.merge-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  width: min(500px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+  animation: slideUpModal 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.merge-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.merge-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.merge-modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface-2, var(--bg));
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.merge-modal-close:hover { background: var(--border); color: var(--text); }
+
+/* ── Primary section ───────────────────────────────────────── */
+.merge-primary-section {
+  padding: 16px 20px 8px;
+  flex-shrink: 0;
+}
+.merge-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.merge-primary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(245,158,11,0.06);
+  border: 1.5px solid rgba(245,158,11,0.35);
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+.merge-primary-id {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.merge-primary-amount {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f59e0b;
+}
+.merge-primary-covers {
+  font-size: 12px;
+  color: var(--muted);
+}
+.merge-primary-badge {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #f59e0b;
+  background: rgba(245,158,11,0.15);
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+/* ── Target table grid ─────────────────────────────────────── */
+.merge-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  padding: 8px 20px 4px;
+  overflow-y: auto;
+}
+.merge-target-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  font-family: inherit;
+  text-align: left;
+}
+.merge-target-btn:hover {
+  border-color: #f59e0b;
+  background: rgba(245,158,11,0.04);
+  transform: translateY(-1px);
+}
+.merge-target-btn.selected {
+  border-color: #f59e0b;
+  background: rgba(245,158,11,0.1);
+  box-shadow: 0 0 0 3px rgba(245,158,11,0.2);
+}
+.merge-target-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.merge-target-label {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.merge-target-status {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.merge-target-status.running  { color: var(--st-running);  background: rgba(139,92,246,0.12); }
+.merge-target-status.kot_sent { color: var(--st-kot-sent); background: rgba(245,158,11,0.12); }
+.merge-target-status.printed  { color: var(--st-printed);  background: rgba(59,130,246,0.12); }
+.merge-target-status.pending  { color: var(--st-pending);  background: rgba(239,68,68,0.12); }
+.merge-target-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.merge-target-amount {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.merge-target-covers,
+.merge-target-waiter {
+  font-size: 11px;
+  color: var(--muted);
+}
+.merge-target-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.merge-target-btn.selected .merge-target-check {
+  display: flex;
+}
+.merge-no-tables {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 24px 0;
+}
+
+/* ── Combined summary ──────────────────────────────────────── */
+.merge-summary {
+  margin: 8px 20px 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  animation: fadeInOverlay 0.15s ease;
+  flex-shrink: 0;
+}
+.merge-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+.merge-summary-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.merge-summary-amount {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f59e0b;
+}
+.merge-summary-covers,
+.merge-summary-items {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ── Footer buttons ────────────────────────────────────────── */
+.merge-modal-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.merge-btn-cancel {
+  padding: 9px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.merge-btn-cancel:hover { background: var(--border); color: var(--text); }
+.merge-btn-confirm {
+  padding: 9px 20px;
+  border-radius: 8px;
+  border: none;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.15s;
+}
+.merge-btn-confirm:hover   { opacity: 0.88; }
+.merge-btn-confirm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: var(--border);
+  color: var(--muted);
+}
+/* ══════════════════════════════════════════════════════════════════════════
+   Phase 7E.3.3.3 — Split To Table
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Split button on table card ──────────────────────────────────────────── */
+.table-split-btn {
+  color: #a855f7;
+  background: rgba(168,85,247,0.10);
+  border: 1px solid rgba(168,85,247,0.38);
+}
+.table-split-btn:hover {
+  background: rgba(168,85,247,0.20);
+  border-color: #a855f7;
+}
+
+/* ── Split modal overlay ─────────────────────────────────────────────────── */
+.split-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.18s ease;
+}
+.split-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 740px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+}
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+.split-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.split-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #a855f7;
+}
+.split-modal-close {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+.split-modal-close:hover { background: var(--border); }
+
+/* ── Body (two-column layout) ────────────────────────────────────────────── */
+.split-modal-body {
+  display: flex;
+  gap: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.split-col {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+.split-col-items {
+  flex: 1.3;
+  border-right: 1px solid var(--border);
+}
+.split-col-target {
+  flex: 1;
+}
+.split-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+/* ── Item rows ───────────────────────────────────────────────────────────── */
+.split-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.split-item-row {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.split-item-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.split-item-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.split-item-size {
+  font-size: 11px;
+  color: var(--muted);
+  font-style: normal;
+}
+.split-item-price {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.split-item-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.split-item-src-qty {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ── Qty stepper ─────────────────────────────────────────────────────────── */
+.split-qty-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px 4px;
+}
+.split-step-btn {
+  background: transparent;
+  border: none;
+  color: #a855f7;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 6px;
+  line-height: 1.4;
+  border-radius: 5px;
+  transition: background 0.12s;
+  font-family: inherit;
+}
+.split-step-btn:hover { background: color-mix(in srgb, #a855f7 12%, transparent); }
+.split-qty-val {
+  min-width: 22px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* ── Target table grid ───────────────────────────────────────────────────── */
+.split-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.split-target-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  font-family: inherit;
+}
+.split-target-btn:hover {
+  border-color: #a855f7;
+  background: color-mix(in srgb, #a855f7 8%, transparent);
+}
+.split-target-btn.selected {
+  border-color: #a855f7;
+  background: color-mix(in srgb, #a855f7 16%, transparent);
+}
+.split-target-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.split-target-status {
+  font-size: 10px;
+  color: var(--st-available);
+  font-weight: 600;
+}
+.split-no-tables {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 8px 0;
+}
+
+/* ── Live preview panel ──────────────────────────────────────────────────── */
+.split-preview {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.split-preview-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.split-preview-label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.split-preview-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: #a855f7;
+}
+.split-preview-arrow {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  padding: 4px 0 0;
+  border-top: 1px dashed var(--border);
+  margin-top: 4px;
+}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+.split-modal-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.split-btn-cancel {
+  padding: 9px 20px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.split-btn-cancel:hover { background: var(--border); color: var(--text); }
+.split-btn-confirm {
+  padding: 9px 20px;
+  border-radius: 8px;
+  border: none;
+  background: #a855f7;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.15s;
+}
+.split-btn-confirm:hover   { opacity: 0.88; }
+.split-btn-confirm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: var(--border);
+  color: var(--muted);
+}
+/* ══════════════════════════════════════════════════════
+   Phase 7E.4 — Hold / Resume Order System
+   ══════════════════════════════════════════════════════ */
+
+/* ── Hold button on active cards ────────────────────── */
+.table-hold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--st-on-hold-border);
+  background: var(--st-on-hold-bg);
+  color: var(--st-on-hold);
+  font-size: 0.73rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+  white-space: nowrap;
+}
+.table-hold-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
+.table-hold-btn:hover {
+  background: rgba(251,146,60,0.18);
+  box-shadow: 0 2px 8px rgba(251,146,60,0.2);
+}
+
+/* ── Resume button on held cards ────────────────────── */
+.table-resume-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(34,197,94,0.3);
+  background: rgba(34,197,94,0.1);
+  color: var(--st-available);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+  width: 100%;
+  justify-content: center;
+}
+.table-resume-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+.table-resume-btn:hover {
+  background: rgba(34,197,94,0.18);
+  box-shadow: 0 2px 10px rgba(34,197,94,0.2);
+}
+
+/* ── O4: Clear Table button on paid cards ────────────── */
+.table-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(244,63,94,0.35);
+  background: rgba(244,63,94,0.1);
+  color: #f43f5e;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+  width: 100%;
+  justify-content: center;
+}
+.table-clear-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+.table-clear-btn:hover {
+  background: rgba(244,63,94,0.2);
+  box-shadow: 0 2px 10px rgba(244,63,94,0.25);
+}
+
+/* ── ON_HOLD card body elements ─────────────────────── */
+.table-hold-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+  margin-bottom: 4px;
+  opacity: 0.85;
+}
+.table-hold-time {
+  font-size: 0.72rem;
+  color: var(--st-on-hold);
+  font-weight: 600;
+  margin-top: 2px;
+}
+.table-hold-reason {
+  font-size: 0.68rem;
+  color: var(--text-sub);
+  font-style: italic;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* ── Hold Modal ──────────────────────────────────────── */
+.hold-info-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.hold-info-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+.hold-info-chip.status-chip-running {
+  color: var(--st-running);
+  border-color: var(--st-running-border);
+  background: var(--st-running-bg);
+}
+.modal-input:focus {
+  border-color: var(--st-on-hold) !important;
+  box-shadow: 0 0 0 3px rgba(251,146,60,0.12);
+}
+.hold-confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Legend item for On Hold ─────────────────────────── */
+.legend-dot.on-hold-dot { background: var(--st-on-hold); }
+
+/* ── Stats-bar on_hold chip ──────────────────────────── */
+.stat-chip.hold .stat-dot { background: var(--st-on-hold); box-shadow: 0 0 5px var(--st-on-hold); }
+/* ═══════════════════════════════════════════════════════
+   Phase 7E.5.1 — Kitchen Status Pill (Table Cards)
+   ═══════════════════════════════════════════════════════ */
+
+.kitchen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+/* NEW — neutral grey */
+.kitchen-pill.kitchen-new {
+  background: rgba(139,147,168,0.12);
+  border-color: rgba(139,147,168,0.3);
+  color: #a0aabb;
+}
+
+/* PREPARING — amber / cooking orange */
+.kitchen-pill.kitchen-preparing {
+  background: rgba(251,146,60,0.12);
+  border-color: rgba(251,146,60,0.35);
+  color: #fb923c;
+  animation: kitchen-pulse 1.8s ease-in-out infinite;
+}
+
+/* READY — green */
+.kitchen-pill.kitchen-ready {
+  background: rgba(34,197,94,0.12);
+  border-color: rgba(34,197,94,0.35);
+  color: #22c55e;
+}
+
+/* SERVED — muted teal */
+.kitchen-pill.kitchen-served {
+  background: rgba(20,184,166,0.10);
+  border-color: rgba(20,184,166,0.25);
+  color: #14b8a6;
+  opacity: 0.75;
+}
+
+@keyframes kitchen-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.55; }
+}
+
+/* Light-mode overrides */
+body.light .kitchen-pill.kitchen-new       { background: rgba(100,116,139,0.10); color: #64748b; }
+body.light .kitchen-pill.kitchen-preparing { background: rgba(234,88,12,0.10);   color: #ea580c; }
+body.light .kitchen-pill.kitchen-ready     { background: rgba(22,163,74,0.10);   color: #16a34a; }
+body.light .kitchen-pill.kitchen-served    { background: rgba(13,148,136,0.10);  color: #0d9488; }
+/* ── Phase 7E.5.3: Kitchen Action Push Notification flash classes ─────────
+   Applied transiently by JS; removed after animation completes.
+   All use outline + background shimmer so they don't disrupt card layout.  */
+
+@keyframes kflash-preparing {
+  0%          { box-shadow: 0 0 0 0 rgba(251,146,60,0);  background: transparent; }
+  30%         { box-shadow: 0 0 0 6px rgba(251,146,60,0.35); background: rgba(251,146,60,0.06); }
+  100%        { box-shadow: 0 0 0 0 rgba(251,146,60,0);  background: transparent; }
+}
+@keyframes kflash-ready {
+  0%          { box-shadow: 0 0 0 0 rgba(34,197,94,0);  background: transparent; }
+  25%         { box-shadow: 0 0 0 8px rgba(34,197,94,0.45); background: rgba(34,197,94,0.08); }
+  60%         { box-shadow: 0 0 0 4px rgba(34,197,94,0.20); background: rgba(34,197,94,0.04); }
+  100%        { box-shadow: 0 0 0 0 rgba(34,197,94,0);  background: transparent; }
+}
+@keyframes kflash-delay {
+  0%, 100%    { box-shadow: 0 0 0 0 rgba(251,191,36,0); }
+  40%         { box-shadow: 0 0 0 6px rgba(251,191,36,0.35); }
+}
+@keyframes kflash-delay-high {
+  0%, 100%    { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+  30%         { box-shadow: 0 0 0 8px rgba(239,68,68,0.45); }
+  60%         { box-shadow: 0 0 0 4px rgba(239,68,68,0.20); }
+}
+@keyframes kpill-ready-pulse {
+  0%, 100%    { opacity: 1; transform: scale(1); }
+  50%         { opacity: 0.75; transform: scale(1.06); }
+}
+
+.table-card.kitchen-flash-preparing {
+  animation: kflash-preparing 2.2s ease-out forwards;
+}
+.table-card.kitchen-flash-ready {
+  animation: kflash-ready 3s ease-out forwards;
+}
+.table-card.kitchen-flash-delay {
+  animation: kflash-delay 4s ease-out forwards;
+}
+.table-card.kitchen-flash-delay-high {
+  animation: kflash-delay-high 4s ease-out forwards;
+}
+/* Pulsing READY pill — added alongside kitchen-ready class */
+.kitchen-pill.kitchen-ready-pulse {
+  animation: kpill-ready-pulse 1.4s ease-in-out 3;
+}
+/* ══════════════════════════════════════════════════════════════
+   Phase 7K.1G — Enterprise Table Management UI/UX Consistency
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 7K.1G.4 — Seat Mapping UI Consistency ───────────────────── */
+/* Guest/seat badge: larger, clearer when seats assigned */
+.table-guest-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 2px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  transition: color 0.2s, background 0.2s;
+  border: 1px solid transparent;
+}
+.table-guest-badge--active {
+  color: var(--text-primary);
+  background: rgba(79,142,247,0.10);
+  border-color: rgba(79,142,247,0.22);
+}
+
+/* ── 7K.1G.5 — Split Billing Visual Indicators ───────────────── */
+/* Split badge on cards with active split session */
+.table-split-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #a855f7;
+  background: rgba(168,85,247,0.10);
+  border: 1px solid rgba(168,85,247,0.28);
+  padding: 2px 7px;
+  border-radius: 10px;
+  margin-top: 3px;
+  align-self: flex-start;
+}
+
+/* Partial settlement indicator */
+.table-partial-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+  color: #f59e0b;
+  background: rgba(245,158,11,0.10);
+  border: 1px solid rgba(245,158,11,0.28);
+  padding: 2px 7px;
+  border-radius: 10px;
+  margin-top: 3px;
+  align-self: flex-start;
+}
+
+/* Unpaid seats remaining pill */
+.table-unpaid-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--st-pending);
+  background: var(--st-pending-bg);
+  border: 1px solid var(--st-pending-border);
+  padding: 2px 7px;
+  border-radius: 10px;
+  margin-top: 3px;
+  align-self: flex-start;
+}
+
+/* ── 7K.1G.7 — Realtime Table UX Polish ─────────────────────── */
+/* Card replace transition: fade-in only (no layout shift) */
+@keyframes cardSwapIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.table-card--updating {
+  animation: cardSwapIn 0.18s var(--ease) both;
+}
+
+/* Prevent stagger animation on live-swap (only animate on init) */
+.table-card.no-anim {
+  animation: none !important;
+}
+
+/* Available card center icon: slightly more visible */
+.available-icon {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.13;
+  transition: opacity 0.2s;
+}
+.table-card.available:hover .available-icon { opacity: 0.22; }
+.available-icon svg { width: 30px; height: 30px; }
+
+/* ── 7K.1G.2 — Waiter assign button polish ───────────────────── */
+.table-assign-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 3px 7px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(79,142,247,0.10);
+  border: 1px solid rgba(79,142,247,0.3);
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  line-height: 1.2;
+  font-family: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.table-assign-btn:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.table-assign-btn svg { flex-shrink: 0; width: 11px; height: 11px; }
+
+/* ── 7K.1G.3 — Stat chip active highlight on hover ───────────── */
+.stat-chip.avail:hover  { border-color: var(--st-available); color: var(--st-available); }
+.stat-chip.run:hover    { border-color: var(--st-running);   color: var(--st-running);   }
+.stat-chip.kot:hover    { border-color: var(--st-kot-sent);  color: var(--st-kot-sent);  }
+.stat-chip.print:hover  { border-color: var(--st-printed);   color: var(--st-printed);   }
+.stat-chip.paid:hover   { border-color: var(--st-paid);      color: var(--st-paid);      }
+.stat-chip.pay:hover    { border-color: var(--st-pending);   color: var(--st-pending);   }
+.stat-chip.res:hover    { border-color: var(--st-reserved);  color: var(--st-reserved);  }
+.stat-chip.hold:hover   { border-color: var(--st-on-hold);   color: var(--st-on-hold);   }
+
+/* Revenue chip — more prominent */
+.stats-revenue {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--st-available);
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: -0.01em;
+  padding: 3px 10px;
+  background: rgba(34,197,94,0.08);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 20px;
+}
+
+/* Light mode stat chip hover consistency */
+body.light .stat-chip:hover { background: var(--surface); }

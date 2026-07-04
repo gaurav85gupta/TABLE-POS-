@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Counter — TableFlow POS</title>
+<link rel="icon" href="data:,">
+<!-- Phase 7K.1B: Counter POS UI/UX Consistency Pass applied -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- FIX (audit): JetBrains Mono is used throughout counter.css for prices/
+     amounts/order IDs (font-family: 'JetBrains Mono', monospace) but was
+     never actually loaded — only Plus Jakarta Sans was linked. The browser
+     silently fell back to the OS's generic monospace font, which can render
+     visibly fuzzier/blurrier than the intended webfont, especially in
+     Electron. Added below so JetBrains Mono actually loads. -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"></noscript>
+
+<!-- Razorpay (loaded early so it's available when placeOrder() runs) -->
+
+<!-- Counter-specific styles (all sections merged: item-discount, override-modal, split-settlement) -->
+<link rel="stylesheet" href="counter.css">
+<!-- Phase 7G.3.A — Modifier Runtime Styles are merged into counter.css -->
+</head>
+<body>
+
+<!-- ══ NEW ORDER SOUND (shared, needed when eventBus fires ORDER_CREATED here) ══ -->
+<audio id="new-order-sound" preload="none">
+  <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
+</audio>
+
+<!-- ══ MAIN APP ══ -->
+<div id="app">
+
+  <!-- ═══════════════════════════════════════════════════════
+       TOP NAVIGATION BAR
+       Mirrors dashboard top-nav style. Preserves same classes.
+  ══════════════════════════════════════════════════════════ -->
+  <nav class="top-nav" id="main-topnav" role="navigation" aria-label="Main navigation">
+
+    <!-- Brand -->
+    <div class="topnav-brand">
+      <div class="topnav-brand-dot"></div>
+      <div>
+        <div class="topnav-brand-name">NextGenAutomations</div>
+        <div class="topnav-brand-sub">Counter</div>
+        <!-- Phase 7E.2: Compact context pill — table • guests • waiter -->
+        <div class="topnav-context-pill" id="topnav-context-pill" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <div class="topnav-links">
+      <button class="topnav-btn" onclick="window.location.href='../dashboard/dashboard.html'">
+        <span class="topnav-icon">📋</span><span class="topnav-label">← Dashboard</span>
+      </button>
+      <button class="topnav-btn" id="nav-back-tables" onclick="_navBackToTables()">
+        <span class="topnav-icon">🪑</span><span class="topnav-label">← Tables</span>
+      </button>
+      <button class="topnav-btn active" id="nav-counter">
+        <span class="topnav-icon">🧾</span><span class="topnav-label">Counter</span>
+      </button>
+
+      <!-- ── INLINE CONTROLS (moved from ribbon) ── -->
+      <div class="topnav-divider"></div>
+
+      <!-- Table Selector -->
+      <select id="c-table" class="form-select" style="display:none"></select>
+      <div class="topnav-control-field">
+        <button type="button" class="pos-table-selector-btn topnav-table-btn" id="pos-table-selector-btn" onclick="_tfTableDropdownToggle(event)">
+          <span class="pos-table-selector-icon">🪑</span>
+          <span class="pos-table-selector-label" id="pos-table-selector-label">Takeaway</span>
+          <span class="pos-table-selector-caret" id="pos-table-selector-caret">▾</span>
+        </button>
+        <div class="pos-table-dropdown" id="pos-table-dropdown"></div>
+        <!-- Hidden chip strip — preserved for session-manager compatibility -->
+        <div class="pos-table-chips" id="pos-table-chips" style="display:none">
+          <button type="button" class="pos-table-chip pos-table-takeaway pos-table-active" onclick="posSelectTable('Takeaway',this)">⬡ TKW</button>
+          <button type="button" class="pos-table-chip" onclick="posSelectTable('T1',this)">T1</button>
+          <button type="button" class="pos-table-chip" onclick="posSelectTable('T2',this)">T2</button>
+          <button type="button" class="pos-table-chip" onclick="posSelectTable('T3',this)">T3</button>
+          <button type="button" class="pos-table-chip" onclick="posSelectTable('T4',this)">T4</button>
+          <button type="button" class="pos-table-chip" onclick="posSelectTable('T5',this)">T5</button>
+          <button type="button" class="pos-table-chip" onclick="posSelectTable('T6',this)">T6</button>
+          <button type="button" class="pos-table-chip" onclick="posSelectTable('T7',this)">T7</button>
+          <button type="button" class="pos-table-chip" onclick="posSelectTable('T8',this)">T8</button>
+        </div>
+      </div>
+
+      <!-- Hidden selects + stub divs preserved for JS compatibility — UI removed -->
+      <select id="c-payment" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px">
+        <option value="cash">💵 Cash</option>
+        <option value="online">📱 Online</option>
+      </select>
+      <div id="pos-pay-group"         style="display:none"></div>
+      <div id="pos-pay-online-btn"    style="display:none"></div>
+      <div id="online-method-selector" style="display:none"></div>
+      <div id="ometh-qr-btn"          style="display:none"></div>
+      <div id="ometh-wa-btn"          style="display:none"></div>
+      <select id="c-source" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px">
+        <option value="counter">🏪 Counter</option>
+        <option value="whatsapp">💬 WhatsApp</option>
+      </select>
+      <div id="pos-src-group" style="display:none"></div>
+    </div>
+
+    <!-- Right controls -->
+    <div class="topnav-right">
+      <div class="topnav-live-chip">
+        <div class="live-dot"></div>
+        <span class="topnav-live-label">Live</span>
+      </div>
+      <button id="themeToggle" class="topnav-theme-btn" aria-label="Toggle dark mode">
+        <span class="theme-icon" id="themeIcon">🌙</span>
+        <span class="theme-track"><span class="theme-thumb"></span></span>
+      </button>
+      <!-- Phase 7F.3.3 — Operator Identity Chip -->
+      <div id="operator-chip" class="operator-chip" title="" aria-label="Current operator">
+        <span id="operator-chip-avatar" class="operator-chip__avatar" aria-hidden="true"></span>
+        <span class="operator-chip__info">
+          <span id="operator-chip-name"  class="operator-chip__name">—</span>
+          <span id="operator-chip-badge" class="operator-chip__badge"></span>
+        </span>
+      </div>
+      <button class="topnav-refresh-btn" onclick="window.location.reload()" title="Refresh counter">🔄 Refresh</button>
+      <button class="topnav-logout-btn" onclick="logout()">↩ Sign Out</button>
+    </div>
+  </nav>
+
+  <!-- ══ COUNTER PAGE ══ -->
+  <!-- [3B] Phase 3B: PetPooja-style commercial POS layout — STRUCTURAL ONLY -->
+  <div class="counter-page-wrap">
+
+    <!-- Hidden inputs preserved for JS session-manager compatibility -->
+    <input type="text" id="c-name" style="display:none" />
+    <input type="tel"  id="c-phone" style="display:none" />
+
+    <!-- ═══════════════════════════════════════════
+         MAIN POS BODY: [Categories] [Menu] [Cart]
+    ═══════════════════════════════════════════ -->
+    <div class="pos-body">
+
+      <!-- LEFT: Vertical Category Rail -->
+      <div class="pos-cat-rail" id="counter-cat-tabs"></div>
+
+      <!-- CENTER: Search + Dense Menu Grid -->
+      <div class="pos-menu-area">
+        <div class="pos-menu-search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="counter-menu-search" class="form-input pos-search-input" placeholder="Search menu…" oninput="filterCounterMenu(this.value)" />
+        </div>
+        <div id="counter-menu-grid" class="pos-menu-grid">
+          <div class="loading" style="grid-column:1/-1;padding:28px 0"><div class="spinner"></div>Loading menu…</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Fixed Order Ticket Panel -->
+      <div class="pos-ticket-panel">
+
+        <!-- Ticket header -->
+        <div class="pos-ticket-head">
+          <span class="pos-ticket-head-label">🧾 Order Ticket</span>
+          <span id="summary-count" class="pos-ticket-count"></span>
+          <!-- Phase 7E.5.1: Kitchen status pill — injected by _renderKitchenStatusBar / CounterKitchenSync -->
+          <div id="kitchen-status-bar" style="margin-left:auto;"></div>
+        </div>
+
+        <!-- ── TICKET TOOLBAR ── -->
+        <div class="ticket-toolbar">
+          <button class="ticket-toolbar-btn" id="toolbar-customer-btn" onclick="_toggleCustomerPanel()" title="Customer Info">
+            <span class="ticket-toolbar-icon">👤</span>
+            <span class="ticket-toolbar-label">Customer</span>
+            <span class="ticket-toolbar-badge" id="toolbar-customer-badge" style="display:none"></span>
+          </button>
+          <button class="ticket-toolbar-btn" id="toolbar-waiter-btn" onclick="_toggleCustomerPanel()" title="Assign Waiter">
+            <span class="ticket-toolbar-icon">🧑‍🍳</span>
+            <span class="ticket-toolbar-label" id="toolbar-waiter-label">Waiter</span>
+          </button>
+          <button class="ticket-toolbar-btn" id="toolbar-covers-btn" onclick="_focusCoverField()" title="Covers">
+            <span class="ticket-toolbar-icon">🪑</span>
+            <span class="ticket-toolbar-label" id="toolbar-covers-label">Covers</span>
+          </button>
+          <button class="ticket-toolbar-btn" id="toolbar-notes-btn" onclick="_focusNotesField()" title="Order Notes">
+            <span class="ticket-toolbar-icon">📝</span>
+            <span class="ticket-toolbar-label">Notes</span>
+          </button>
+          <button class="ticket-toolbar-btn" id="toolbar-discount-btn" onclick="openDiscountModal()" title="Apply Discount">
+            <span class="ticket-toolbar-icon">🏷️</span>
+            <span class="ticket-toolbar-label" id="toolbar-discount-label">Discount</span>
+          </button>
+          <!-- Phase 7E.6.3: Charges button -->
+          <button class="ticket-toolbar-btn" id="toolbar-charges-btn" onclick="openChargesModal()" title="Add Charges">
+            <span class="ticket-toolbar-icon">💰</span>
+            <span class="ticket-toolbar-label" id="toolbar-charges-label">Charges</span>
+          </button>
+        </div>
+
+        <!-- ── COLLAPSIBLE CUSTOMER PANEL ── -->
+        <div class="customer-panel" id="customer-panel">
+          <div class="customer-panel-inner">
+
+            <!-- Row 1: Mobile + Name -->
+            <div class="cp-row">
+              <div class="cp-field cp-field--phone">
+                <label class="cp-label">📱 Mobile</label>
+                <div class="cp-phone-wrap">
+                  <span class="cp-phone-prefix">+91</span>
+                  <input type="tel" id="cp-phone" class="cp-input cp-phone-input"
+                    placeholder="9876543210" maxlength="10"
+                    oninput="_cpSyncMeta()" />
+                </div>
+              </div>
+              <div class="cp-field cp-field--name">
+                <label class="cp-label">👤 Name</label>
+                <input type="text" id="cp-name" class="cp-input"
+                  placeholder="Customer name"
+                  oninput="_cpSyncMeta()" />
+              </div>
+            </div>
+
+            <!-- Row 2: Address -->
+            <div class="cp-row">
+              <div class="cp-field cp-field--full">
+                <label class="cp-label">📍 Address</label>
+                <input type="text" id="cp-address" class="cp-input"
+                  placeholder="Delivery address (optional)"
+                  oninput="_cpSyncMeta()" />
+              </div>
+            </div>
+
+            <!-- Row 3: GST + Covers -->
+            <div class="cp-row">
+              <div class="cp-field cp-field--gst">
+                <label class="cp-label">🏢 GST No.</label>
+                <input type="text" id="cp-gst" class="cp-input"
+                  placeholder="22AAAAA0000A1Z5"
+                  oninput="_cpSyncMeta()" />
+              </div>
+              <div class="cp-field cp-field--covers">
+                <label class="cp-label">🪑 Covers</label>
+                <input type="number" id="cp-covers" class="cp-input"
+                  placeholder="0" min="0" max="99"
+                  oninput="_cpSyncMeta(); _updateCoversLabel(); _syncCoversChips(this.value)" />
+                <div class="cp-covers-quick" id="cp-covers-quick">
+                  <button type="button" class="cp-covers-chip" data-covers="1" onclick="_setCovers(1)">1</button>
+                  <button type="button" class="cp-covers-chip" data-covers="2" onclick="_setCovers(2)">2</button>
+                  <button type="button" class="cp-covers-chip" data-covers="3" onclick="_setCovers(3)">3</button>
+                  <button type="button" class="cp-covers-chip" data-covers="4" onclick="_setCovers(4)">4</button>
+                  <button type="button" class="cp-covers-chip" data-covers="5" onclick="_setCovers(5)">5</button>
+                  <button type="button" class="cp-covers-chip" data-covers="6" onclick="_setCovers(6)">6</button>
+                  <button type="button" class="cp-covers-chip cp-covers-chip--plus" data-covers="plus" onclick="_setCoversPlus()" title="More than 6">6+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 4: Waiter Assignment (7E.1.1) -->
+            <div class="cp-row">
+              <div class="cp-field cp-field--full cp-field--waiter">
+                <label class="cp-label">👤 Waiter</label>
+                <select id="cp-waiter-select" class="cp-input cp-waiter-select"
+                  onchange="_onWaiterChanged()">
+                  <option value="">— Assign Waiter —</option>
+                  <!-- Populated dynamically by _buildWaiterSelector() via StaffManager -->
+                </select>
+              </div>
+            </div>
+
+            <!-- Row 5: Notes -->
+            <div class="cp-row">
+              <div class="cp-field cp-field--full">
+                <label class="cp-label">📝 Notes</label>
+                <textarea id="cp-notes" class="cp-input cp-textarea"
+                  placeholder="Allergy info, special requests…" rows="2"
+                  oninput="_cpSyncMeta()"></textarea>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Items list — scrolls internally -->
+        <div id="summary-items" class="summary-items pos-ticket-items">
+          <div id="summary-empty" class="pos-ticket-empty">
+            <span class="pos-ticket-empty-icon">🛒</span>
+            <span class="pos-ticket-empty-line1">Ticket is empty</span>
+            <span class="pos-ticket-empty-line2">Tap items to add to order</span>
+          </div>
+        </div>
+
+        <!-- ── STICKY POS ACTION BAR ── -->
+        <div class="pos-action-bar">
+
+          <!-- Compact totals strip -->
+          <div class="pos-totals-strip">
+            <div class="pos-totals-row">
+              <span class="pos-totals-label">Subtotal</span>
+              <span class="pos-totals-val" id="summary-subtotal">₹0</span>
+            </div>
+            <div class="pos-totals-row pos-totals-row--discount" id="summary-discount-row" style="display:none">
+              <span class="pos-totals-label" id="summary-discount-label">Discount</span>
+              <span class="pos-totals-val pos-totals-discount" id="summary-discount">–₹0</span>
+            </div>
+            <!-- 7H.1.5: Modifier total row — shown only when modifiers present -->
+            <div class="pos-totals-row pos-totals-row--breakdown" id="summary-modifier-row" style="display:none">
+              <span class="pos-totals-label">Modifiers</span>
+              <span class="pos-totals-val pos-totals-breakdown" id="summary-modifier-total">+₹0</span>
+            </div>
+            <!-- 7H.1.5: Addon total row — shown only when addons present -->
+            <div class="pos-totals-row pos-totals-row--breakdown" id="summary-addon-row" style="display:none">
+              <span class="pos-totals-label">Addons</span>
+              <span class="pos-totals-val pos-totals-breakdown" id="summary-addon-total">+₹0</span>
+            </div>
+            <!-- Phase 7E.6.3: Charges row -->
+            <div class="pos-totals-row pos-totals-row--charges" id="summary-charges-row" style="display:none">
+              <span class="pos-totals-label" id="summary-charges-label">Charges</span>
+              <span class="pos-totals-val pos-totals-charges" id="summary-charges">+₹0</span>
+            </div>
+            <!-- 7H.5.5: Dynamic Pricing Savings row — shown when active pricing rules apply -->
+            <div class="pos-totals-row pos-totals-row--breakdown" id="summary-dynamic-savings-row" style="display:none">
+              <span class="pos-totals-label" style="color:#34d399;display:flex;align-items:center;gap:4px">
+                <span>⚡</span><span id="summary-dynamic-rule-label">Pricing Savings</span>
+              </span>
+              <span class="pos-totals-val pos-totals-breakdown" id="summary-dynamic-savings" style="color:#10b981;font-weight:700">−₹0</span>
+            </div>
+            <div class="pos-totals-row">
+              <span class="pos-totals-label" id="summary-gst-label">GST</span>
+              <span class="pos-totals-val" id="summary-gst">₹0</span>
+            </div>
+            <!-- 7M.ROUNDING.RUNTIME.1: Round-off row — shown only when rounding is active -->
+            <div class="pos-totals-row pos-totals-row--roundoff" id="summary-roundoff-row" style="display:none">
+              <span class="pos-totals-label" id="summary-roundoff-label">Round Off</span>
+              <span class="pos-totals-val pos-totals-roundoff" id="summary-roundoff">+₹0</span>
+            </div>
+            <div class="pos-totals-divider"></div>
+            <div class="pos-totals-row pos-totals-row--grand">
+              <span class="pos-totals-grand-label">Total</span>
+              <span class="pos-totals-grand-val" id="summary-total">₹0</span>
+            </div>
+          </div>
+
+          <!-- O2/O3: Bill & payment status banner -->
+          <div id="bill-status-banner" class="bill-status-banner" style="display:none"></div>
+
+          <!-- O3: Settle Payment — visible only after bill printed -->
+          <button class="btn-settle pos-ticket-settle" id="settleBtn" style="display:none">
+            <span>💳</span> Settle Payment
+          </button>
+
+          <!-- O4: Clear Table — visible only after payment is PAID -->
+          <button class="btn-clear-table pos-ticket-clear-table" id="clearTableBtn" style="display:none" onclick="openClearTablePopup()">
+            <span>🧹</span> Clear Table
+          </button>
+
+          <!-- ═══════════════════════════════════════════════════════
+               Phase 7G.5 — Counter Action Bar Restructure
+               ROW 1: KOT | KOT & Print
+               ROW 2: Print Only | Print & Save  (PRIMARY)
+               ROW 3: Split | Clear
+          ══════════════════════════════════════════════════════════ -->
+
+          <!-- ROW 1: Kitchen-first flows -->
+          <div class="pos-btn-lc-row pos-btn-lc-row--compact">
+            <button class="pos-btn-lc pos-btn-lc--sm pos-btn-lc-kot"
+                    id="lc-kot-btn"
+                    onclick="_lcSendKOT()"
+                    disabled
+                    title="Send Kitchen Order Ticket only — no bill, no reports">
+              <span class="pos-btn-icon">🍳</span>
+              <span class="pos-btn-label">KOT</span>
+            </button>
+
+            <button class="pos-btn-lc pos-btn-lc--sm pos-btn-lc-kot-print"
+                    id="lc-kot-print-btn"
+                    onclick="_lcKotAndPrint()"
+                    disabled
+                    title="KOT + Print Bill + Save Order (full dine-in flow)">
+              <span class="pos-btn-icon">🖨️</span>
+              <span class="pos-btn-label">KOT &amp; Print</span>
+            </button>
+          </div>
+
+          <!-- ROW 2: Billing flows — Print & Save is PRIMARY -->
+          <div class="pos-btn-lc-row pos-btn-lc-row--compact">
+            <button class="pos-btn-lc pos-btn-lc--sm pos-btn-lc-print-only"
+                    id="lc-print-only-btn"
+                    onclick="_lcPrintOnly()"
+                    disabled
+                    title="KOT Only — prints kitchen ticket only, no bill, no save, no analytics">
+              <span class="pos-btn-icon">🍳</span>
+              <span class="pos-btn-label">KOT Only</span>
+            </button>
+
+            <button class="pos-btn-lc pos-btn-lc--primary pos-btn-lc-print-save"
+                    id="lc-print-save-btn"
+                    onclick="_lcPrintAndSave()"
+                    disabled
+                    title="Print Bill + Save Order — updates reports, revenue, analytics">
+              <span class="pos-btn-icon">🧾</span>
+              <span class="pos-btn-label">Print &amp; Save</span>
+            </button>
+          </div>
+
+          <!-- ROW 3: Utility — Split | Clear -->
+          <div class="pos-btn-lc-row pos-btn-lc-row--compact pos-btn-lc-row--utility">
+            <button class="pos-btn-lc pos-btn-lc--sm pos-btn-lc-split"
+                    id="lc-split-btn"
+                    onclick="openSplitBillModal()"
+                    disabled
+                    title="Split bill between customers">
+              <span class="pos-btn-icon">✂️</span>
+              <span class="pos-btn-label">Split</span>
+            </button>
+
+            <button class="pos-btn-lc pos-btn-lc--sm pos-btn-lc-clear"
+                    id="lc-clear-btn"
+                    onclick="clearOrder()"
+                    title="Clear current order">
+              <span class="pos-btn-icon">✕</span>
+              <span class="pos-btn-label">Clear</span>
+            </button>
+          </div>
+
+          <!-- Reprint hidden — preserved for JS runtime, never shown -->
+          <button class="pos-btn-lc pos-btn-lc-reprint"
+                  id="lc-reprint-btn"
+                  onclick="_lcReprintBill()"
+                  disabled
+                  style="display:none"
+                  title="Reprint last bill">
+          </button>
+
+          <!-- Legacy hidden buttons — kept so existing JS guards on
+               place-order-btn / finalBillBtn / printBillBtn don't throw
+               null-ref errors. Never shown to the user. -->
+          <button id="place-order-btn" style="display:none" disabled onclick="placeOrder()"></button>
+          <button id="finalBillBtn"    style="display:none" disabled onclick="_printFinalBill()"></button>
+          <button id="printBillBtn"    style="display:none" disabled></button>
+
+        </div>
+
+      </div><!-- /pos-ticket-panel -->
+
+    </div><!-- /pos-body -->
+  </div><!-- /counter-page-wrap -->
+
+</div><!-- /#app -->
+
+<!-- Half / Full price modal -->
+<div id="hf-modal-overlay">
+  <div class="hf-modal-box">
+    <div class="hf-modal-title" id="hf-modal-name"></div>
+    <div class="hf-modal-sub">Select portion size</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <button class="hf-btn" onclick="confirmHalfFull('half')">
+        <div class="hf-btn-label">🥘 Half</div>
+        <div class="hf-btn-price" id="hf-half-price"></div>
+      </button>
+      <button class="hf-btn" onclick="confirmHalfFull('full')">
+        <div class="hf-btn-label">🍽️ Full</div>
+        <div class="hf-btn-price" id="hf-full-price"></div>
+      </button>
+    </div>
+    <button class="hf-btn-cancel" onclick="closeHFModal()">✕ Cancel</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     7E.6.1: DISCOUNT MODAL
+════════════════════════════════════════════ -->
+<div id="discount-modal-overlay" class="discount-modal-overlay" onclick="closeDiscountModal(event)">
+  <div class="discount-modal" onclick="event.stopPropagation()">
+
+    <div class="discount-modal-header">
+      <div class="discount-modal-title">🏷️ Apply Discount</div>
+      <button class="discount-modal-close" onclick="closeDiscountModal()" aria-label="Close">✕</button>
+    </div>
+
+    <!-- Type tabs -->
+    <div class="discount-type-tabs">
+      <button class="discount-type-tab discount-type-active" id="discount-tab-percent"
+              onclick="_switchDiscountTab('percent')">
+        % Percentage
+      </button>
+      <button class="discount-type-tab" id="discount-tab-flat"
+              onclick="_switchDiscountTab('flat')">
+        ₹ Flat Amount
+      </button>
+    </div>
+
+    <!-- Input -->
+    <div class="discount-input-wrap">
+      <span class="discount-input-prefix" id="discount-input-prefix">%</span>
+      <input type="number" id="discount-value-input" class="discount-value-input"
+             min="0" step="1" placeholder="0"
+             oninput="_previewDiscount()" />
+    </div>
+
+    <!-- Quick presets -->
+    <div class="discount-presets">
+      <button class="discount-preset-btn" onclick="_applyDiscountPreset(5)">5%</button>
+      <button class="discount-preset-btn" onclick="_applyDiscountPreset(10)">10%</button>
+      <button class="discount-preset-btn" onclick="_applyDiscountPreset(15)">15%</button>
+      <button class="discount-preset-btn" onclick="_applyDiscountPreset(20)">20%</button>
+      <button class="discount-preset-btn" onclick="_applyDiscountPreset(25)">25%</button>
+    </div>
+
+    <!-- Live pricing preview -->
+    <div class="discount-preview">
+      <div class="discount-preview-row">
+        <span>Subtotal</span>
+        <span id="dp-subtotal">₹0</span>
+      </div>
+      <div class="discount-preview-row discount-preview-row--discount" id="dp-discount-row">
+        <span id="dp-discount-label">Discount</span>
+        <span id="dp-discount" class="dp-discount-val">–₹0</span>
+      </div>
+      <div class="discount-preview-row">
+        <span id="dp-gst-label">GST</span>
+        <span id="dp-gst">₹0</span>
+      </div>
+      <div class="discount-preview-divider"></div>
+      <div class="discount-preview-row discount-preview-row--total">
+        <span>Final Total</span>
+        <span id="dp-final">₹0</span>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="discount-error" id="discount-error" style="display:none"></div>
+
+    <!-- Actions -->
+    <div class="discount-actions">
+      <button class="discount-remove-btn" id="discount-remove-btn"
+              onclick="removeDiscount()" style="display:none">
+        ✕ Remove Discount
+      </button>
+      <button class="discount-apply-btn" id="discount-apply-btn" onclick="applyDiscount()">
+        ✅ Apply Discount
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Phase 7E.6.4: MANAGER OVERRIDE MODAL
+════════════════════════════════════════════════════════════════ -->
+<div id="discount-override-overlay" class="modal-overlay" role="dialog" aria-modal="true"
+     aria-labelledby="override-modal-title" onclick="DiscountOverrideUI.onBackdropClick(event)">
+  <div class="modal-panel override-panel">
+
+    <!-- Header -->
+    <div class="override-header">
+      <span class="override-icon">🔐</span>
+      <h3 id="override-modal-title" class="override-title">Manager Approval Required</h3>
+    </div>
+
+    <!-- Context (filled by JS) -->
+    <div class="override-context">
+      <div class="override-context-row">
+        <span class="override-context-label">Requested by</span>
+        <span class="override-context-val" id="override-requested-by">—</span>
+      </div>
+      <div class="override-context-row">
+        <span class="override-context-label">Discount</span>
+        <span class="override-context-val" id="override-discount-summary">—</span>
+      </div>
+      <div class="override-context-row">
+        <span class="override-context-label">Limit exceeded</span>
+        <span class="override-context-val override-limit" id="override-limit-text">—</span>
+      </div>
+    </div>
+
+    <!-- Reason input -->
+    <div class="override-field">
+      <label class="override-label" for="override-reason-input">Reason for override</label>
+      <input  type="text" id="override-reason-input" class="override-input"
+              placeholder="e.g. Loyalty customer, Special occasion…"
+              maxlength="120" autocomplete="off" />
+    </div>
+
+    <!-- Manager selector (staff who can approve) -->
+    <div class="override-field">
+      <label class="override-label" for="override-manager-select">Approving manager</label>
+      <select id="override-manager-select" class="override-select">
+        <option value="">— Select manager —</option>
+      </select>
+    </div>
+
+    <!-- PIN entry -->
+    <div class="override-field" id="override-pin-field">
+      <label class="override-label" for="override-pin-input">Manager PIN</label>
+      <input  type="password" id="override-pin-input" class="override-input override-pin"
+              placeholder="••••" maxlength="6" autocomplete="off"
+              inputmode="numeric" pattern="[0-9]*" />
+    </div>
+
+    <!-- Error -->
+    <div class="override-error" id="override-error" role="alert" aria-live="polite"></div>
+
+    <!-- Actions -->
+    <div class="override-actions">
+      <button class="btn-ghost"    onclick="DiscountOverrideUI.cancel()">Cancel</button>
+      <button class="btn-primary"  id="override-approve-btn"
+              onclick="DiscountOverrideUI.approve()">Approve Discount</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Phase 7E.6.3: CHARGES MODAL
+════════════════════════════════════════════════════════════════ -->
+<div id="charges-modal-overlay" class="charges-modal-overlay" onclick="closeChargesModal(event)">
+  <div class="charges-modal" onclick="event.stopPropagation()">
+
+    <div class="charges-modal-header">
+      <div class="charges-modal-title">💰 Add Charges</div>
+      <button class="charges-modal-close" onclick="closeChargesModal()" aria-label="Close">✕</button>
+    </div>
+
+    <!-- Active charges list -->
+    <div class="charges-list-section">
+      <div class="charges-list-heading">Active Charges</div>
+      <div id="charges-list" class="charges-list">
+        <div class="charges-empty">No charges added yet.</div>
+      </div>
+    </div>
+
+    <!-- Divider -->
+    <div class="charges-add-divider"></div>
+
+    <!-- ═══ Phase 72: Saved Charge Templates ═══ -->
+    <div class="charges-list-section" id="saved-charges-section">
+      <div class="charges-list-heading saved-charges-heading-row">
+        <span>Saved Charges</span>
+        <button type="button" class="saved-charges-manage-btn" onclick="openManageTemplatesModal()">Manage</button>
+      </div>
+      <div id="saved-charges-list" class="saved-charges-list">
+        <div class="charges-empty">No saved templates yet.</div>
+      </div>
+    </div>
+
+    <!-- Divider -->
+    <div class="charges-add-divider"></div>
+
+    <!-- Add new charge form -->
+    <div class="charges-add-heading">+ Add New Charge</div>
+
+    <!-- Label input -->
+    <div class="charges-label-wrap">
+      <input type="text" id="charge-label-input" class="charges-label-input"
+             placeholder="e.g. Service Charge, Packaging…"
+             oninput="_clearChargeError()" />
+    </div>
+
+    <!-- Type tabs -->
+    <div class="charge-type-tabs">
+      <button class="charge-type-tab charge-type-active" id="charge-tab-flat"
+              onclick="_switchChargeTab('flat')">
+        ₹ Flat
+      </button>
+      <button class="charge-type-tab" id="charge-tab-percent"
+              onclick="_switchChargeTab('percent')">
+        % Percent
+      </button>
+    </div>
+
+    <!-- Value input -->
+    <div class="charge-input-wrap">
+      <span class="charge-input-prefix" id="charge-input-prefix">₹</span>
+      <input type="number" id="charge-value-input" class="charge-value-input"
+             min="0" step="1" placeholder="0"
+             oninput="_previewCharge()" />
+    </div>
+
+    <!-- Live preview -->
+    <div class="charge-preview">
+      <div class="charge-preview-row">
+        <span>After-discount base</span>
+        <span id="chg-preview-base">₹0</span>
+      </div>
+      <div class="charge-preview-row charge-preview-row--charge" id="chg-preview-charge-row">
+        <span id="chg-preview-label">Charge</span>
+        <span id="chg-preview-charge" class="chg-charge-val">+₹0</span>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="charge-error" id="charge-error" style="display:none"></div>
+
+    <!-- Save as template option -->
+    <label class="charges-save-template-row">
+      <input type="checkbox" id="charge-save-template-checkbox" />
+      <span>Save as Template (for future bills)</span>
+    </label>
+
+    <!-- Actions -->
+    <div class="charges-actions">
+      <button class="charges-cancel-btn" onclick="closeChargesModal()">Done</button>
+      <button class="charges-add-btn" onclick="addCharge()">✅ Add Charge</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Phase 72: MANAGE CHARGE TEMPLATES MODAL
+════════════════════════════════════════════════════════════════ -->
+<div id="manage-templates-modal-overlay" class="charges-modal-overlay" onclick="closeManageTemplatesModal(event)">
+  <div class="charges-modal manage-templates-modal" onclick="event.stopPropagation()">
+
+    <div class="charges-modal-header">
+      <div class="charges-modal-title">🏷️ Saved Charge Templates</div>
+      <button class="charges-modal-close" onclick="closeManageTemplatesModal()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="charges-list-section">
+      <div class="charges-list-heading">Templates</div>
+      <div id="manage-templates-list" class="saved-charges-list">
+        <div class="charges-empty">No saved templates yet.</div>
+      </div>
+    </div>
+
+    <div class="charges-add-divider"></div>
+
+    <div class="charges-add-heading">+ New Template</div>
+
+    <div class="charges-label-wrap">
+      <input type="text" id="tmpl-name-input" class="charges-label-input"
+             placeholder="e.g. Container Charge" />
+    </div>
+
+    <div class="charge-type-tabs">
+      <button class="charge-type-tab charge-type-active" id="tmpl-tab-flat"
+              onclick="_switchTemplateTab('flat')">₹ Flat</button>
+      <button class="charge-type-tab" id="tmpl-tab-percent"
+              onclick="_switchTemplateTab('percent')">% Percent</button>
+    </div>
+
+    <div class="charge-input-wrap">
+      <span class="charge-input-prefix" id="tmpl-input-prefix">₹</span>
+      <input type="number" id="tmpl-amount-input" class="charge-value-input"
+             min="0" step="1" placeholder="0" />
+    </div>
+
+    <div class="charge-error" id="tmpl-error" style="display:none"></div>
+
+    <div class="charges-actions">
+      <button class="charges-cancel-btn" onclick="closeManageTemplatesModal()">Close</button>
+      <button class="charges-add-btn" onclick="createChargeTemplate()">✅ Save Template</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     O3: PAYMENT SETTLEMENT POPUP
+════════════════════════════════════════════ -->
+<div id="settlement-overlay" class="settlement-overlay">
+  <div class="settlement-modal">
+
+    <!-- Header -->
+    <div class="settle-header">
+      <div class="settle-title">💳 Settle Payment</div>
+      <div class="settle-subtitle">
+        <span id="settle-table-label">Table</span>
+        <span id="settle-bill-ref" class="settle-bill-ref"></span>
+      </div>
+    </div>
+
+    <!-- Bill breakdown -->
+    <div class="settle-breakdown">
+      <div class="settle-row">
+        <span class="settle-row-label">Subtotal</span>
+        <span class="settle-row-val" id="settle-subtotal">₹0</span>
+      </div>
+      <div class="settle-row">
+        <span class="settle-row-label" id="settle-gst-label">GST</span>
+        <span class="settle-row-val" id="settle-gst">₹0</span>
+      </div>
+      <!-- Phase 7E.6.3: Charges in settlement -->
+      <div class="settle-row settle-row-charges" id="settle-charges-row" style="display:none">
+        <span class="settle-row-label">Charges</span>
+        <span class="settle-row-val settle-row-charges-val" id="settle-charges-val">+₹0</span>
+      </div>
+      <!-- 7H.5.6: Dynamic Pricing Savings row — shown when any active rule is saving customer money -->
+      <div class="settle-row settle-row-dynamic-pricing" id="settle-dynamic-pricing-row" style="display:none">
+        <span class="settle-row-label settle-dp-savings-label">
+          <span class="settle-dp-badge">⚡</span> Pricing Savings
+        </span>
+        <span class="settle-row-val settle-dp-savings-val" id="settle-dynamic-savings">−₹0</span>
+      </div>
+      <div class="settle-row settle-row-discount">
+        <span class="settle-row-label">Discount (₹)</span>
+        <input type="number" id="settle-discount-input" class="settle-discount-input"
+               min="0" step="1" value="0" oninput="_updateSettleTotal()" />
+      </div>
+      <div class="settle-divider"></div>
+      <div class="settle-row settle-grand-row">
+        <span class="settle-row-label settle-grand-label">Grand Total</span>
+        <span class="settle-grand-total" id="settle-grand-total">₹0</span>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         Phase 7E.7.1 — Multi-Payment Rows
+    ════════════════════════════════════════════════════ -->
+    <div class="settle-multipay-header">
+      <span class="settle-multipay-label">Payment Entries</span>
+      <button class="settle-add-payment-btn" onclick="_addPaymentRow()" title="Add another payment method">
+        + Add
+      </button>
+    </div>
+
+    <!-- Dynamic payment rows injected here -->
+    <div id="settle-payment-rows" class="settle-payment-rows">
+      <!-- Rows injected by _renderPaymentRows() -->
+    </div>
+
+    <!-- Live balance tracker -->
+    <div class="settle-balance-bar">
+      <div class="settle-balance-row">
+        <span class="settle-balance-label">Paid</span>
+        <span class="settle-balance-paid" id="settle-paid-amount">₹0</span>
+      </div>
+      <div class="settle-balance-row">
+        <span class="settle-balance-label">Remaining</span>
+        <span class="settle-balance-remaining" id="settle-remaining-amount">₹0</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="settle-actions">
+      <button class="settle-confirm-btn" id="settle-confirm-btn" onclick="confirmSettlement()">
+        ✅ Settle Bill
+      </button>
+      <!-- 7E.3.3.1: Equal Split Bill entry point -->
+      <button class="settle-split-btn" id="settle-split-btn" onclick="openSplitBillModal()">
+        ✂️ Split Equal
+      </button>
+      <!-- 7E.3.3.2: Item-Based Split Bill entry point -->
+      <button class="settle-split-btn settle-split-item-btn" id="settle-split-item-btn" onclick="openItemSplitModal()">
+        🧾 Split By Items
+      </button>
+      <!-- 7E.7.2: Settle existing split bills independently -->
+      <button class="settle-split-btn settle-split-settle-btn" id="settle-split-settle-btn"
+              onclick="openSplitSettleModal()" style="display:none">
+        💳 Settle Split Bills
+      </button>
+      <button class="settle-cancel-btn" onclick="closeSettlementPopup()">
+        ✕ Cancel
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     7E.3.3.2: ITEM-BASED SPLIT BILL MODAL
+════════════════════════════════════════════ -->
+<div id="item-split-overlay" class="item-split-overlay">
+  <div class="item-split-modal">
+
+    <!-- Header -->
+    <div class="is-header">
+      <div class="is-title">🧾 Split by Items</div>
+      <div class="is-subtitle">Assign each item to a bill group</div>
+      <button class="is-close-btn" onclick="closeItemSplitModal()">✕</button>
+    </div>
+
+    <!-- Unassigned tray -->
+    <div class="is-unassigned-section">
+      <div class="is-section-label">Unassigned Items</div>
+      <div id="is-unassigned-tray" class="is-unassigned-tray"></div>
+    </div>
+
+    <!-- Bill groups (scrollable horizontal) -->
+    <div class="is-groups-scroll-wrap">
+      <div id="is-groups-container" class="is-groups-container"></div>
+    </div>
+
+    <!-- Add group -->
+    <div class="is-add-group-row">
+      <button class="is-add-group-btn" onclick="isSplitAddGroup()">+ Add Bill Group</button>
+    </div>
+
+    <!-- Confirm hint + actions -->
+    <div id="is-confirm-hint" class="is-confirm-hint is-hint-warn"></div>
+    <div class="is-actions">
+      <button class="is-confirm-btn" id="is-confirm-btn" onclick="confirmItemSplit()" disabled>
+        ✅ Confirm Split
+      </button>
+      <button class="is-cancel-btn" onclick="closeItemSplitModal()">✕ Cancel</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     7E.3.3.1: SPLIT BILL MODAL
+════════════════════════════════════════════ -->
+<div id="split-bill-overlay" class="split-bill-overlay">
+  <div class="split-bill-modal">
+
+    <!-- Header -->
+    <div class="split-header">
+      <div class="split-title">✂️ Split Bill</div>
+      <div class="split-subtitle">Divide the total equally between guests</div>
+    </div>
+
+    <!-- Total amount display -->
+    <div class="split-total-display">
+      <span class="split-total-label">Bill Total</span>
+      <span class="split-total-amount" id="split-total-amount">₹0</span>
+    </div>
+
+    <!-- Split count selector -->
+    <div class="split-count-section">
+      <div class="split-count-label">Split into how many parts?</div>
+      <div class="split-preset-chips">
+        <button class="split-chip" onclick="setSplitCount(2, this)">2</button>
+        <button class="split-chip" onclick="setSplitCount(3, this)">3</button>
+        <button class="split-chip" onclick="setSplitCount(4, this)">4</button>
+        <button class="split-chip" onclick="setSplitCount(5, this)">5</button>
+        <button class="split-chip" onclick="setSplitCount(6, this)">6</button>
+      </div>
+      <div class="split-custom-row">
+        <label class="split-custom-label">Or enter custom:</label>
+        <input type="number" id="split-custom-input" class="split-custom-input"
+               min="2" max="20" placeholder="e.g. 8"
+               oninput="onSplitCustomInput(this.value)" />
+      </div>
+    </div>
+
+    <!-- Live per-person amount -->
+    <div class="split-per-person" id="split-per-person-block" style="display:none">
+      <div class="split-pp-label">Each person pays</div>
+      <div class="split-pp-amount" id="split-pp-amount">₹0</div>
+      <div class="split-pp-note" id="split-pp-note"></div>
+    </div>
+
+    <!-- Split summary cards -->
+    <div class="split-summary-list" id="split-summary-list"></div>
+
+    <!-- Actions -->
+    <div class="split-actions">
+      <button class="split-confirm-btn" id="split-confirm-btn"
+              onclick="confirmSplit()" disabled>
+        ✅ Confirm Split
+      </button>
+      <button class="split-cancel-btn" onclick="closeSplitBillModal()">
+        ✕ Cancel
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     O4: CLEAR TABLE CONFIRMATION POPUP
+════════════════════════════════════════════ -->
+<div id="clear-table-overlay" class="clear-table-overlay">
+  <div class="clear-table-modal">
+
+    <!-- Header -->
+    <div class="clear-table-header">
+      <div class="clear-table-icon">🧹</div>
+      <div class="clear-table-title">Clear Table?</div>
+      <div class="clear-table-subtitle" id="clear-table-subtitle">This will reset the table completely.</div>
+    </div>
+
+    <!-- What will happen -->
+    <div class="clear-table-info">
+      <div class="clear-table-info-title">This will:</div>
+      <ul class="clear-table-checklist">
+        <li><span class="clear-check">✓</span> Remove cart &amp; order items</li>
+        <li><span class="clear-check">✓</span> Close active session</li>
+        <li><span class="clear-check">✓</span> Reset totals &amp; bill data</li>
+        <li><span class="clear-check">✓</span> Reset table timer</li>
+        <li><span class="clear-check">✓</span> Return table to <strong>Available</strong></li>
+      </ul>
+    </div>
+
+    <!-- Actions -->
+    <div class="clear-table-actions">
+      <button class="clear-table-confirm-btn" id="clear-table-confirm-btn" onclick="confirmClearTable()">
+        🧹 Clear Table
+      </button>
+      <button class="clear-table-cancel-btn" onclick="closeClearTablePopup()">
+        ✕ Cancel
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Phase 7E.7.2: SPLIT BILL SETTLEMENT MODAL
+     Allows each split bill to be settled independently.
+════════════════════════════════════════════════════════════════ -->
+<div id="split-settle-overlay" class="split-settle-overlay" onclick="_closeSplitSettleOnBackdrop(event)">
+  <div class="split-settle-modal" onclick="event.stopPropagation()">
+
+    <!-- Header -->
+    <div class="ss-header">
+      <div class="ss-title">✂️ Settle Split Bills</div>
+      <div class="ss-subtitle" id="ss-subtitle">Settle each bill independently</div>
+      <button class="ss-close-btn" onclick="closeSplitSettleModal()" aria-label="Close">✕</button>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="ss-progress-wrap">
+      <div class="ss-progress-bar" id="ss-progress-bar"></div>
+    </div>
+    <div class="ss-progress-label" id="ss-progress-label">₹0 of ₹0 settled</div>
+
+    <!-- Split bill cards (injected) -->
+    <div id="ss-bills-container" class="ss-bills-container"></div>
+
+    <!-- Active payment panel (shown when a bill is selected) -->
+    <div id="ss-payment-panel" class="ss-payment-panel" style="display:none">
+
+      <div class="ss-pay-header" id="ss-pay-header">Settle Bill A</div>
+
+      <div class="ss-pay-breakdown">
+        <div class="ss-pay-row">
+          <span>Bill Total</span>
+          <span id="ss-pay-total">₹0</span>
+        </div>
+        <div class="ss-pay-row">
+          <span>Already Paid</span>
+          <span id="ss-pay-already">₹0</span>
+        </div>
+        <div class="ss-pay-row ss-pay-row--remaining">
+          <span>Remaining</span>
+          <span id="ss-pay-remaining">₹0</span>
+        </div>
+      </div>
+
+      <!-- Method selector -->
+      <div class="ss-method-tabs" id="ss-method-tabs">
+        <button class="ss-method-btn ss-method-active" data-method="cash"   onclick="_ssSelectMethod('cash')">💵 Cash</button>
+        <button class="ss-method-btn"                  data-method="upi"    onclick="_ssSelectMethod('upi')">📱 UPI</button>
+        <button class="ss-method-btn"                  data-method="card"   onclick="_ssSelectMethod('card')">💳 Card</button>
+        <button class="ss-method-btn"                  data-method="wallet" onclick="_ssSelectMethod('wallet')">👛 Wallet</button>
+      </div>
+
+      <!-- Amount entry -->
+      <div class="ss-amount-row">
+        <span class="ss-amount-prefix">₹</span>
+        <input type="number" id="ss-amount-input" class="ss-amount-input"
+               min="0" step="1" placeholder="Enter amount"
+               oninput="_ssOnAmountInput()" />
+        <button class="ss-full-btn" onclick="_ssFillFull()">Full</button>
+      </div>
+
+      <!-- Inline error -->
+      <div id="ss-pay-error" class="ss-pay-error" style="display:none"></div>
+
+      <!-- Confirm leg -->
+      <button id="ss-confirm-leg-btn" class="ss-confirm-leg-btn" onclick="_ssConfirmLeg()">
+        ✅ Record Payment
+      </button>
+
+    </div>
+
+    <!-- Footer summary -->
+    <div class="ss-footer">
+      <div class="ss-footer-counts" id="ss-footer-counts">0 of 0 bills settled</div>
+      <button class="ss-done-btn" id="ss-done-btn" onclick="closeSplitSettleModal()" disabled>
+        ✅ Done
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Phase 7G.3.A — Modifier Runtime Popup
+════════════════════════════════════════════════════════════════ -->
+<div id="modifier-popup-overlay" class="mod-popup-overlay" role="dialog" aria-modal="true" aria-label="Item Customization">
+  <div class="mod-popup" id="modifier-popup">
+
+    <!-- Header -->
+    <div class="mod-popup-header">
+      <div class="mod-popup-header-left">
+        <span class="mod-popup-icon">🎛️</span>
+        <div>
+          <div class="mod-popup-title" id="mod-popup-title">Customise</div>
+          <div class="mod-popup-subtitle" id="mod-popup-subtitle"></div>
+        </div>
+      </div>
+      <button class="mod-popup-close" onclick="closeModifierPopup()" aria-label="Close">✕</button>
+    </div>
+
+    <!-- Scrollable modifier groups — rendered by ModifierRuntime.openForItem() -->
+    <div class="mod-popup-body" id="mod-popup-body"></div>
+
+    <!-- Footer: live price + confirm -->
+    <div class="mod-popup-footer">
+      <div class="mod-popup-price-wrap">
+        <span class="mod-popup-base-label">Base</span>
+        <span class="mod-popup-base-val" id="mod-base-price">₹0</span>
+        <span class="mod-popup-plus" id="mod-plus-wrap" style="display:none">
+          + <span id="mod-addon-price">₹0</span>
+        </span>
+        <span class="mod-popup-arrow" id="mod-arrow" style="display:none">→</span>
+        <span class="mod-popup-total" id="mod-total-price">₹0</span>
+      </div>
+      <button class="mod-popup-confirm-btn" id="mod-confirm-btn" onclick="confirmModifiers()">
+        ✅ Add to Order
+      </button>
+    </div>
+
+  </div>
+</div>
+<!-- /Modifier Popup -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Phase 7E.6.2 — Item-Level Discount Modal
+════════════════════════════════════════════════════════════════ -->
+<div id="item-disc-modal-overlay" onclick="closeItemDiscountModal(event)">
+  <div class="item-disc-modal">
+
+    <!-- Header -->
+    <div class="item-disc-modal-header">
+      <div>
+        <div class="item-disc-modal-title">Item Discount</div>
+        <div class="item-disc-modal-item-name" id="item-disc-modal-name">—</div>
+        <div class="item-disc-modal-item-price">Base price: <span id="item-disc-modal-price">₹0</span></div>
+      </div>
+      <button class="item-disc-modal-close" onclick="closeItemDiscountModal({})">&times;</button>
+    </div>
+
+    <!-- Body -->
+    <div class="item-disc-modal-body">
+
+      <!-- Type tabs -->
+      <div class="item-disc-type-tabs">
+        <button id="item-disc-tab-percent"
+                class="item-disc-type-tab discount-type-active"
+                onclick="_switchItemDiscType('percent', true)">
+          % Percentage
+        </button>
+        <button id="item-disc-tab-flat"
+                class="item-disc-type-tab"
+                onclick="_switchItemDiscType('flat', true)">
+          ₹ Flat
+        </button>
+      </div>
+
+      <!-- Quick presets -->
+      <div class="item-disc-presets">
+        <button class="item-disc-preset-btn" onclick="_applyItemDiscPreset(5)">5%</button>
+        <button class="item-disc-preset-btn" onclick="_applyItemDiscPreset(10)">10%</button>
+        <button class="item-disc-preset-btn" onclick="_applyItemDiscPreset(15)">15%</button>
+        <button class="item-disc-preset-btn" onclick="_applyItemDiscPreset(20)">20%</button>
+        <button class="item-disc-preset-btn" onclick="_applyItemDiscPreset(25)">25%</button>
+      </div>
+
+      <!-- Value input -->
+      <div class="item-disc-input-row">
+        <span class="item-disc-input-prefix" id="item-disc-input-prefix">%</span>
+        <input id="item-disc-value-input"
+               type="number"
+               min="0"
+               step="0.01"
+               placeholder="Enter value"
+               oninput="_itemDiscPreview()"
+               onkeydown="if(event.key==='Enter')applyItemDiscount()">
+      </div>
+
+      <!-- Error -->
+      <div id="item-disc-error"></div>
+
+      <!-- Live preview -->
+      <div class="item-disc-preview">
+        <div class="item-dp-row">
+          <span>Base price</span>
+          <span id="item-dp-base">₹0</span>
+        </div>
+        <div class="item-dp-row item-dp-disc-row" id="item-dp-disc-row">
+          <span id="item-dp-disc-label">Discount</span>
+          <span id="item-dp-disc">–₹0</span>
+        </div>
+        <div class="item-dp-row item-dp-final-row">
+          <span>Final price</span>
+          <span id="item-dp-final">₹0</span>
+        </div>
+      </div>
+
+    </div><!-- /body -->
+
+    <!-- Footer -->
+    <div class="item-disc-modal-footer">
+      <button id="item-disc-remove-btn"
+              class="item-disc-remove-btn"
+              style="display:none"
+              onclick="removeItemDiscount(_itemDiscState.itemKey)">
+        🗑 Remove
+      </button>
+      <button class="item-disc-apply-btn" onclick="applyItemDiscount()">
+        Apply Discount
+      </button>
+    </div>
+
+  </div>
+</div>
+<!-- /Item Discount Modal -->
+
+<!-- ══ SCRIPTS — Phase 65.0 bundled ══ -->
+<script src="../assets/js/bundles/counter.pre-bundle.js"></script>
+<!-- 7F.RUNTIMEFIX.1 — Runtime route protection for counter -->
+<script>
+(function () {
+  'use strict';
+  var token = (typeof getToken === 'function') ? getToken()
+    : (localStorage.getItem('tf_token') || localStorage.getItem('authToken') || '');
+  if (!token) { window.location.replace('../login/login.html'); return; }
+  var role = (typeof getRole === 'function') ? (getRole() || '').toLowerCase().trim()
+    : (localStorage.getItem('role') || '').toLowerCase().trim();
+  if (role === 'waiter' || role === 'staff') {
+    window.location.replace('../table/table.html'); return;
+  }
+  if (role === 'kitchen') {
+    window.location.replace('../kitchen/kitchen.html'); return;
+  }
+  if (role === 'superadmin' || role === 'platform_admin' || role === 'platform_staff') {
+    window.location.replace('../superadmin/superadmin.html'); return;
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof RuntimeRouteGuard !== 'undefined') {
+      RuntimeRouteGuard.protect({ page: 'counter', base: '..' });
+    }
+  });
+}());
+</script>
+  <script src="counter.js"></script>
+<!-- Phase 7H.1 — Advanced Cart Architecture fully integrated in counter.js
+     ActiveCart singleton, _uid7H, _buildCartEnvelope, _derivePricingSummary,
+     _migrateCartItem, getAdvancedCart(), getAdvancedCartItems(),
+     getCartPricingSummary(), getCartRoutingMap() are all available after this. -->
+<!-- Phase 65.0: Post-bundle (analytics, discount audit, modifier, kitchen sync, draft sync) -->
+<script src="../assets/js/bundles/counter.post-bundle.js"></script>
+
+</body>
+</html>

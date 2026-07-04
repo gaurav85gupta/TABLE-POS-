@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Services — POS System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  
+
+<link rel="stylesheet" href="services.css">
+</head>
+<body>
+
+<div class="page">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo-pill">
+      <span class="logo-dot"></span>
+      POS Platform
+    </div>
+    <h1>Where do you want<br>to go today?</h1>
+    <p>Choose a module to get started. All your data stays in sync across the platform.</p>
+  </header>
+
+  <!-- Cards -->
+  <main class="cards" id="cardsGrid">
+
+    <!-- Dashboard Card -->
+    <div class="card card-dashboard" tabindex="0" role="button" aria-label="Open Dashboard" onclick="navigate('../dashboard/dashboard.html')" onkeydown="if(event.key==='Enter')navigate('../dashboard/dashboard.html')">
+      <div class="card-header-row">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </div>
+        <span class="badge">Core</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-title">Dashboard</div>
+        <div class="card-desc">Manage orders, track inventory, and handle day-to-day operations from a single command center.</div>
+        <div class="features">
+          <span class="feat">Order Management</span>
+          <span class="feat">Live Queue</span>
+          <span class="feat">Billing</span>
+        </div>
+      </div>
+
+      <span class="btn-open">
+        Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6"/>
+        </svg>
+      </span>
+    </div>
+
+    <!-- Kitchen Display Card -->
+    <div class="card card-kitchen" id="card-kitchen" tabindex="0" role="button" aria-label="Open Kitchen Display" onclick="navigate('../kitchen/kitchen.html')" onkeydown="if(event.key==='Enter')navigate('../kitchen/kitchen.html')">
+      <div class="card-header-row">
+        <div class="icon-wrap">
+          <!-- Chef / kitchen hat icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+            <line x1="6" y1="17" x2="18" y2="17"/>
+          </svg>
+        </div>
+        <span class="badge">Kitchen</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-title">Kitchen Display</div>
+        <div class="card-desc">View and prepare incoming orders in real time. Keep the kitchen in sync with the front of house.</div>
+        <div class="features">
+          <span class="feat">Live Orders</span>
+          <span class="feat">Prep Timers</span>
+          <span class="feat">Status Updates</span>
+        </div>
+      </div>
+
+      <span class="btn-open">
+        Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6"/>
+        </svg>
+      </span>
+    </div>
+
+    <!-- Table View Card -->
+    <div class="card card-table" id="card-table" tabindex="0" role="button" aria-label="Open Table View" onclick="navigate('../table/table.html')" onkeydown="if(event.key==='Enter')navigate('../table/table.html')">
+      <div class="card-header-row">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>
+          </svg>
+        </div>
+        <span class="badge">Tables</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Table View</div>
+        <div class="card-desc">Manage dine-in tables across all floors. Open orders, track status, and seat guests in real time.</div>
+        <div class="features">
+          <span class="feat">Floor Layout</span>
+          <span class="feat">Live Status</span>
+          <span class="feat">Quick Billing</span>
+        </div>
+      </div>
+      <span class="btn-open">
+        Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6"/>
+        </svg>
+      </span>
+    </div>
+
+    <!-- Intelligence Card -->
+    <div class="card card-intelligence" id="card-intelligence" tabindex="0" role="button" aria-label="Open Intelligence" onclick="navigate('../intelligence/intelligence.html')" onkeydown="if(event.key==='Enter')navigate('../intelligence/intelligence.html')">
+      <div class="card-header-row">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <span class="badge">Insights</span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-title">Intelligence</div>
+        <div class="card-desc">Deep-dive into your business performance with smart reports, trend analysis, and revenue forecasts.</div>
+        <div class="features">
+          <span class="feat">Reports</span>
+          <span class="feat">Analytics</span>
+          <span class="feat">Forecasting</span>
+        </div>
+      </div>
+
+      <span class="btn-open">
+        Open
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6"/>
+        </svg>
+      </span>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <span id="footer-user">Session active</span>
+    &nbsp;·&nbsp;
+    <a href="#" onclick="servicesLogout();return false;" style="color:var(--text-muted);text-decoration:none;">Sign out</a>
+  </footer>
+
+</div>
+
+
+<script src="../assets/js/shared/auth.js"></script>
+<script src="../assets/js/shared/api.js"></script>
+<script src="../assets/js/shared/session-manager.js"></script>
+<!-- Phase 7F.RUNTIMEFIX — Permission + Route Guard system -->
+<script src="../assets/js/shared/role-registry.js" onerror="console.warn('role-registry not found')"></script>
+<script src="../assets/js/shared/role-priority.js" onerror="console.warn('role-priority not found')"></script>
+<script src="../assets/js/shared/permissions.js" onerror="console.warn('permissions not found')"></script>
+<script src="../assets/js/shared/role-permission-map.js" onerror="console.warn('role-permission-map not found')"></script>
+<script src="../assets/js/shared/permission-engine.js" onerror="console.warn('permission-engine not found')"></script>
+<script src="../assets/js/shared/ui-visibility.js" onerror="console.warn('ui-visibility not found')"></script>
+<script src="../assets/js/shared/runtime-role-context.js" onerror="console.warn('runtime-role-context not found')"></script>
+<script src="../assets/js/shared/runtime-route-guard.js" onerror="console.warn('runtime-route-guard not found')"></script>
+<script>
+function servicesLogout() {
+  console.log('[Services] Sign out clicked.');
+  // Use TFSession.cleanLogout if available (sets tf_logged_out flag + clears everything)
+  if (typeof TFSession !== 'undefined' && TFSession.cleanLogout) {
+    TFSession.cleanLogout('../login/login.html');
+    return;
+  }
+  // Fallback: manually clear all keys and set logout flag, then redirect to login
+  console.warn('[Services] session-manager not loaded — manual logout fallback.');
+  localStorage.removeItem('tf_token');
+  localStorage.removeItem('tf_user');
+  localStorage.removeItem('role');
+  localStorage.removeItem('tf_workspace');
+  localStorage.removeItem('tf_cart');
+  localStorage.removeItem('tf_crash_flag');
+  localStorage.removeItem('tf_recovery_state');
+  localStorage.setItem('tf_logged_out', '1');
+  window.location.replace('../login/login.html');
+}
+</script>
+<script src="services.js"></script>
+</body>
+</html>

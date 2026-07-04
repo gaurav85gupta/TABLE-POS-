@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1117">
+<meta name="color-scheme" content="dark">
+<title>Kitchen Display — NextGenAutomations</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="kitchen.css">
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="header-left">
+    <div class="header-logo">🍳</div>
+    <div class="header-title">Kitchen <span>Display</span></div>
+  </div>
+  <div class="header-right">
+    <span class="order-count-badge" id="order-count">— ORDERS</span>
+    <button id="settings-btn" onclick="openSettings()">⚙ SETTINGS</button>
+    <button id="loud-toggle" class="on" onclick="toggleLoud()">🔊 LOUD</button>
+    <button id="fs-btn" onclick="openFullscreen()">📺 FULLSCREEN</button>
+    <div class="status-dot">
+      <div class="dot" id="conn-dot"></div>
+      <span id="conn-label">LIVE</span>
+    </div>
+    <!-- Phase 7F.3.3 — Operator Identity Chip -->
+    <div id="operator-chip" class="operator-chip" title="" aria-label="Current operator">
+      <span id="operator-chip-avatar" class="operator-chip__avatar" aria-hidden="true"></span>
+      <span class="operator-chip__info">
+        <span id="operator-chip-name"  class="operator-chip__name">—</span>
+        <span id="operator-chip-badge" class="operator-chip__badge"></span>
+      </span>
+    </div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- ══ MAIN ══ -->
+<main role="main" aria-label="Kitchen Order Queue">
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-swatch pending"></div>
+      Pending
+    </div>
+    <div class="legend-sep"></div>
+    <div class="legend-item">
+      <div class="legend-swatch preparing"></div>
+      Preparing
+    </div>
+  </div>
+
+  <div class="station-bar">
+    <button class="station-tab all active" onclick="setStation('all')">🍽 All</button>
+    <button class="station-tab" onclick="setStation('drinks')">🥤 Drinks</button>
+    <button class="station-tab" onclick="setStation('tandoor')">🔥 Tandoor</button>
+    <button class="station-tab" onclick="setStation('main')">🍛 Main</button>
+    <button class="station-tab" onclick="setStation('dessert')">🍮 Dessert</button>
+  </div>
+
+  <div id="orders-grid"></div>
+
+  <div id="empty-state">
+    <div class="empty-icon">🍽️</div>
+    <div class="empty-title">No Active Orders</div>
+    <div class="empty-sub">Waiting for incoming orders…</div>
+  </div>
+</main>
+
+<div id="error-bar"></div>
+
+<!-- ══ SETTINGS PANEL ══ -->
+<div id="settings-overlay" onclick="overlayClick(event)">
+  <div id="settings-panel">
+    <div class="settings-header">
+      <div class="settings-title">⚙ Kitchen Settings</div>
+      <button class="settings-close" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="settings-body">
+
+      <div class="settings-row">
+        <div class="settings-label">
+          Warning Timer
+          <div class="settings-sublabel">Yellow alert after N minutes</div>
+        </div>
+        <input id="set-normal" type="number" min="1" max="60" class="settings-input" value="5">
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-row">
+        <div class="settings-label">
+          Late Timer
+          <div class="settings-sublabel">Red alert after N minutes</div>
+        </div>
+        <input id="set-late" type="number" min="1" max="60" class="settings-input" value="10">
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-row">
+        <div class="settings-label">
+          Sound Alerts
+          <div class="settings-sublabel">Beep when order is late</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="set-sound" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+    </div>
+    <div class="settings-footer">
+      <button class="btn-settings-cancel" onclick="closeSettings()">Cancel</button>
+      <button class="btn-settings-save" onclick="applySettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="saved-toast" id="saved-toast">✓ Settings saved</div>
+
+
+<script src="../assets/js/shared/eventbus.js"></script>
+<script src="../assets/js/shared/broadcast-sync.js"></script>
+<script src="../assets/js/shared/notify.js"></script>
+<!-- Phase 7F.3.3: Operator identity -->
+<script src="../assets/js/shared/role-registry.js" onerror="console.warn('role-registry not found')"></script>
+<script src="../assets/js/shared/role-priority.js" onerror="console.warn('role-priority not found')"></script>
+<script src="../assets/js/shared/staff-manager.js" onerror="console.warn('staff-manager not found')"></script>
+<script src="../assets/js/shared/current-staff.js" onerror="console.warn('current-staff not found')"></script>
+<script src="../assets/js/shared/operator-chip.js" onerror="console.warn('operator-chip not found')"></script>
+<!-- Phase 7F.3.4: Permission Engine -->
+<script src="../assets/js/shared/permission-engine.js" onerror="console.warn('permission-engine not found')"></script>
+<!-- Phase 7F.RUNTIMEFIX — Permission + Route Guard system -->
+<script src="../assets/js/shared/permissions.js" onerror="console.warn('permissions not found')"></script>
+<script src="../assets/js/shared/role-permission-map.js" onerror="console.warn('role-permission-map not found')"></script>
+<script src="../assets/js/shared/runtime-role-context.js" onerror="console.warn('runtime-role-context not found')"></script>
+<script src="../assets/js/shared/runtime-route-guard.js" onerror="console.warn('runtime-route-guard not found')"></script>
+<!-- 7F.RUNTIMEFIX.1 — Runtime route protection for kitchen -->
+<script>
+(function () {
+  'use strict';
+  var token = (typeof getToken === 'function') ? getToken()
+    : (localStorage.getItem('tf_token') || localStorage.getItem('authToken') || '');
+  if (!token) { window.location.replace('../login/login.html'); return; }
+  var role = (typeof getRole === 'function') ? (getRole() || '').toLowerCase().trim()
+    : (localStorage.getItem('role') || '').toLowerCase().trim();
+  // Kitchen page: kitchen, manager, admin, restaurant, owner allowed.
+  // Waiter/cashier → their own runtimes.
+  if (role === 'waiter' || role === 'staff') {
+    window.location.replace('../table/table.html'); return;
+  }
+  if (role === 'cashier') {
+    window.location.replace('../counter/counter.html'); return;
+  }
+  if (role === 'superadmin' || role === 'platform_admin' || role === 'platform_staff') {
+    window.location.replace('../superadmin/superadmin.html'); return;
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof RuntimeRouteGuard !== 'undefined') {
+      RuntimeRouteGuard.protect({ page: 'kitchen', base: '..' });
+    }
+  });
+}());
+</script>
+<!-- Kitchen runtime — MUST load after eventbus.js + broadcast-sync.js -->
+<script src="kitchen.js"></script>
+</body>
+</html>

@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NextGenAutomations — Intelligence</title>
+
+<!--
+  Phase 7J.1 — Intelligence Module (Standalone)
+  Script load order (CRITICAL — do not reorder):
+    1. intelligence-guard.js   — role gate, throws + redirects on bad session
+    2. shared/eventbus.js      — event bus (must precede broadcast-sync)
+    3. shared/auth.js          — token/session helpers
+    4. shared/api.js           — HTTP fetch wrappers
+    5. shared/analytics-api.js — shared data layer (Phase 7J.1)
+    6. shared/broadcast-sync.js— BroadcastChannel cross-tab sync
+    7. intelligence.js         — module UI + logic
+-->
+
+<!-- Phase 6E: Role guard — MUST be first script. Blocks non-admin before page loads. -->
+<script src="intelligence-guard.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="intelligence.css">
+</head>
+<body>
+
+<!-- Hamburger (mobile) -->
+<button class="hamburger-btn" id="hamburger-btn" onclick="toggleSidebar()" aria-label="Toggle navigation">
+  <span></span><span></span><span></span>
+</button>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar" id="main-sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">📊</div>
+    <div>
+      <div class="brand-name">Intelligence</div>
+      <div class="brand-sub">NextGen Automations</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="sidebar-nav-label">Analytics</div>
+    <button class="sidebar-nav-btn active" id="nav-customers" onclick="showPage('customers');closeSidebar()">
+      <span class="nav-icon">👥</span> Customers
+    </button>
+    <button class="sidebar-nav-btn" id="nav-reports" onclick="showPage('reports');closeSidebar()">
+      <span class="nav-icon">📊</span> Reports
+    </button>
+    <button class="sidebar-nav-btn" id="nav-items" onclick="showPage('items');closeSidebar()">
+      <span class="nav-icon">🧠</span> Menu Intel
+    </button>
+    <button class="sidebar-nav-btn" id="nav-operations" onclick="showPage('operations');closeSidebar()">
+      <span class="nav-icon">⚙️</span> Operations
+    </button>
+    <button class="sidebar-nav-btn" id="nav-staff" onclick="showPage('staff');closeSidebar()">
+      <span class="nav-icon">👤</span> Staff Analytics
+    </button>
+    <button class="sidebar-nav-btn" id="nav-forecast" onclick="showPage('forecast');closeSidebar()">
+      <span class="nav-icon">🔮</span> Forecast
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="../dashboard/dashboard.html">
+      <span style="font-size:15px">📋</span> Back to Dashboard
+    </a>
+  </div>
+</aside>
+
+<!-- ══ CONTENT AREA ══ -->
+<div class="content-area">
+
+  <!-- ══════════════════════════ CUSTOMERS PAGE ══════════════════════════ -->
+  <div class="page active" id="page-customers">
+    <div class="crm-page-wrap">
+
+      <!-- Page Header -->
+      <div class="intel-page-header">
+        <div>
+          <div class="intel-page-title">
+            <div class="intel-title-accent"></div>
+            <div class="intel-title-text">Customer Intelligence</div>
+          </div>
+          <div class="intel-title-sub">Restaurant CRM — Customer relationships &amp; lifetime value</div>
+        </div>
+        <div class="intel-timestamp-badge">
+          <span class="intel-live-dot"></span> Last updated just now
+        </div>
+      </div>
+
+      <!-- Metric Cards -->
+      <div class="crm-metrics-row" id="crm-metrics-row">
+        <div class="crm-metric-card accent-violet">
+          <div class="crm-metric-label"><span class="crm-metric-icon">👥</span> Total Customers</div>
+          <div class="crm-metric-val" id="crm-stat-total">—</div>
+          <div class="crm-metric-sub">all time, unique visitors</div>
+        </div>
+        <div class="crm-metric-card accent-emerald">
+          <div class="crm-metric-label"><span class="crm-metric-icon">🔁</span> Repeat Customers</div>
+          <div class="crm-metric-val" id="crm-stat-repeat">—</div>
+          <div class="crm-metric-sub">visited more than once</div>
+        </div>
+        <div class="crm-metric-card accent-amber">
+          <div class="crm-metric-label"><span class="crm-metric-icon">⭐</span> VIP Customers</div>
+          <div class="crm-metric-val" id="crm-stat-vip">—</div>
+          <div class="crm-metric-sub">lifetime spend ≥ ₹5,000</div>
+        </div>
+        <div class="crm-metric-card accent-blue">
+          <div class="crm-metric-label"><span class="crm-metric-icon">💰</span> Avg Lifetime Spend</div>
+          <div class="crm-metric-val" id="crm-stat-avg">—</div>
+          <div class="crm-metric-sub">per customer, all time</div>
+        </div>
+        <div class="crm-metric-card accent-violet">
+          <div class="crm-metric-label"><span class="crm-metric-icon">🏆</span> Top Paying Customer</div>
+          <div class="crm-metric-val" id="crm-stat-top-name" style="font-size:16px">—</div>
+          <div class="crm-metric-sub" id="crm-stat-top-spend">highest lifetime spend</div>
+        </div>
+        <div class="crm-metric-card accent-emerald">
+          <div class="crm-metric-label"><span class="crm-metric-icon">🔄</span> Repeat Revenue %</div>
+          <div class="crm-metric-val" id="crm-stat-repeat-rev">—</div>
+          <div class="crm-metric-sub">revenue from repeat visitors</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="crm-toolbar">
+        <div class="crm-search-wrap">
+          <span class="crm-search-icon">🔍</span>
+          <input type="text" placeholder="Search customers by name or phone…" id="crm-search-input" oninput="filterCustomers(this.value)" />
+        </div>
+        <div class="crm-filter-pills">
+          <button class="crm-pill active" data-filter="all"     onclick="setCrmFilter('all',this)">All</button>
+          <button class="crm-pill"        data-filter="New"     onclick="setCrmFilter('New',this)">🆕 New</button>
+          <button class="crm-pill"        data-filter="Regular" onclick="setCrmFilter('Regular',this)">🔁 Regular</button>
+          <button class="crm-pill"        data-filter="VIP"     onclick="setCrmFilter('VIP',this)">⭐ VIP</button>
+          <button class="crm-pill"        data-filter="high"    onclick="setCrmFilter('high',this)">💰 High Spend</button>
+        </div>
+      </div>
+
+      <!-- Customer Table -->
+      <div class="crm-table-wrap">
+        <table class="crm-table" id="crm-table">
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Total Orders</th>
+              <th>Lifetime Spend</th>
+              <th>Avg Order</th>
+              <th>Favourite Item</th>
+              <th>Last Visit</th>
+              <th>Type</th>
+              <th>Risk</th>
+            </tr>
+          </thead>
+          <tbody id="crm-tbody">
+            <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-dim)">
+              <div class="spinner" style="margin:0 auto 14px"></div>
+              <div style="font-size:13px">Loading customers…</div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ REPORTS PAGE ══════════════════════════ -->
+  <div class="page" id="page-reports">
+    <div class="rpt-page-wrap">
+
+      <!-- Toolbar -->
+      <div class="rpt-toolbar">
+        <div class="rpt-title-block">
+          <div style="width:4px;height:28px;background:linear-gradient(180deg,var(--violet),var(--violet-mid));border-radius:2px;box-shadow:0 0 8px rgba(124,58,237,0.3)"></div>
+          <div>
+            <div class="rpt-title">Analytics &amp; Reports</div>
+            <div class="rpt-sub">Restaurant intelligence dashboard</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div class="rpt-range-pills" id="rpt-range-pills">
+            <button class="rpt-range-btn active" data-range="today" onclick="setRptRange('today',this)">Today</button>
+            <button class="rpt-range-btn" data-range="week"  onclick="setRptRange('week',this)">This Week</button>
+            <button class="rpt-range-btn" data-range="month" onclick="setRptRange('month',this)">This Month</button>
+            <input type="date" class="rpt-custom-input" id="rpt-custom-date" onchange="setRptRange('custom',null,this.value)" title="Custom date" />
+          </div>
+          <!-- Phase 7J.9: Export toolbar -->
+          <div class="rpt-export-group" id="rpt-export-group">
+            <div class="rpt-export-label">Export</div>
+            <button class="rpt-export-btn" onclick="rptExport('csv')"   title="Download Sales CSV">⬇ CSV</button>
+            <button class="rpt-export-btn" onclick="rptExport('excel')" title="Download Excel report">⬇ Excel</button>
+            <button class="rpt-export-btn" onclick="rptExport('pdf')"   title="Print / Save as PDF">🖨 PDF</button>
+            <div class="rpt-export-dropdown">
+              <button class="rpt-export-btn rpt-export-more" onclick="rptToggleExportMenu(this)" title="More export options">⋯</button>
+              <div class="rpt-export-menu" id="rpt-export-menu" style="display:none">
+                <button onclick="rptExport('payments')">Payment Breakdown</button>
+                <button onclick="rptExport('tax')">GST / Tax Summary</button>
+                <button onclick="rptExport('orders')">Raw Orders</button>
+                <button onclick="rptExport('customers')">Customer List</button>
+              </div>
+            </div>
+            <span id="rpt-export-status" style="font-size:11px;color:var(--text-dim);padding:0 4px"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="rpt-kpi-row">
+        <div class="rpt-kpi-card kpi-violet">
+          <div class="rpt-kpi-label">💰 Revenue</div>
+          <div class="rpt-kpi-val" id="rpt-kpi-revenue">₹0</div>
+          <div class="rpt-kpi-delta up" id="rpt-kpi-revenue-delta">—</div>
+        </div>
+        <div class="rpt-kpi-card kpi-sapphire">
+          <div class="rpt-kpi-label">🧾 Orders</div>
+          <div class="rpt-kpi-val" id="rpt-kpi-orders">0</div>
+          <div class="rpt-kpi-delta up" id="rpt-kpi-orders-delta">—</div>
+        </div>
+        <div class="rpt-kpi-card kpi-emerald">
+          <div class="rpt-kpi-label">📊 Avg Order Value</div>
+          <div class="rpt-kpi-val" id="rpt-kpi-aov">₹0</div>
+          <div class="rpt-kpi-delta up" id="rpt-kpi-aov-delta">—</div>
+        </div>
+        <div class="rpt-kpi-card kpi-amber">
+          <div class="rpt-kpi-label">💳 Online vs Cash</div>
+          <div class="rpt-kpi-val" id="rpt-kpi-split">—</div>
+          <div class="rpt-kpi-delta" id="rpt-kpi-split-delta" style="color:var(--text-dim)">—</div>
+        </div>
+      </div>
+
+      <!-- Charts Row 1 -->
+      <div class="rpt-charts-grid">
+        <div class="rpt-chart-card">
+          <div class="rpt-chart-head">
+            <div>
+              <div class="rpt-chart-title">Revenue Trend</div>
+              <div class="rpt-chart-sub" id="rpt-sales-chart-sub">Daily revenue for this period</div>
+            </div>
+            <span class="rpt-chart-badge" id="rpt-sales-chart-badge">Loading…</span>
+          </div>
+          <div class="rpt-chart-area" id="rpt-sales-chart-wrap">
+            <div style="height:160px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:13px">
+              <div class="spinner"></div>
+            </div>
+          </div>
+        </div>
+        <div class="rpt-chart-card">
+          <div class="rpt-chart-head">
+            <div>
+              <div class="rpt-chart-title">Payment Mix</div>
+              <div class="rpt-chart-sub">Online vs Cash split</div>
+            </div>
+          </div>
+          <div class="rpt-donut-wrap" id="rpt-donut-wrap" style="margin-top:10px">
+            <div style="height:120px;display:flex;align-items:center;justify-content:center;color:var(--text-dim)"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div class="rpt-charts-row2">
+        <div class="rpt-chart-card">
+          <div class="rpt-chart-head">
+            <div>
+              <div class="rpt-chart-title">Orders Volume</div>
+              <div class="rpt-chart-sub">Number of orders over time</div>
+            </div>
+          </div>
+          <div id="rpt-orders-chart-wrap">
+            <div style="height:140px;display:flex;align-items:center;justify-content:center;color:var(--text-dim)"><div class="spinner"></div></div>
+          </div>
+        </div>
+        <div class="rpt-chart-card">
+          <div class="rpt-chart-head">
+            <div>
+              <div class="rpt-chart-title">Top Selling Items</div>
+              <div class="rpt-chart-sub">By revenue contribution</div>
+            </div>
+          </div>
+          <div id="rpt-top-items-wrap">
+            <div style="height:140px;display:flex;align-items:center;justify-content:center;color:var(--text-dim)"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report Blocks -->
+      <div class="rpt-blocks-grid">
+        <div class="rpt-block">
+          <div class="rpt-block-head"><span class="rpt-block-icon">📅</span><div class="rpt-block-title">Daily Snapshot</div></div>
+          <div id="rpt-daily-block">
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Revenue</span><span class="rpt-block-row-val violet" id="rb-daily-rev">—</span></div>
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Orders</span><span class="rpt-block-row-val" id="rb-daily-orders">—</span></div>
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Avg Order</span><span class="rpt-block-row-val violet" id="rb-daily-avg">—</span></div>
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Online</span><span class="rpt-block-row-val green" id="rb-daily-online">—</span></div>
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Cash</span><span class="rpt-block-row-val amber" id="rb-daily-cash">—</span></div>
+          </div>
+        </div>
+        <div class="rpt-block">
+          <div class="rpt-block-head"><span class="rpt-block-icon">📈</span><div class="rpt-block-title">Weekly Trends</div></div>
+          <div id="rpt-weekly-block">
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Best Day</span><span class="rpt-block-row-val green" id="rb-week-best">—</span></div>
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Worst Day</span><span class="rpt-block-row-val" id="rb-week-worst">—</span></div>
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Avg Daily Rev</span><span class="rpt-block-row-val violet" id="rb-week-avg">—</span></div>
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Peak Hour</span><span class="rpt-block-row-val" id="rb-week-peak">—</span></div>
+            <div class="rpt-block-row"><span class="rpt-block-row-label">Total Orders</span><span class="rpt-block-row-val" id="rb-week-orders">—</span></div>
+          </div>
+        </div>
+        <div class="rpt-block">
+          <div class="rpt-block-head"><span class="rpt-block-icon">🔄</span><div class="rpt-block-title">Order Status Mix</div></div>
+          <div id="rpt-status-block">
+            <div style="height:80px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+<!-- ══════════════════════════ ITEM INTELLIGENCE PAGE ══════════════════════════ -->
+<!-- Phase 7J.5 — rendered fully by intelligence.js via AnalyticsAPI -->
+<div class="page" id="page-items">
+  <div class="crm-page-wrap">
+
+    <!-- Header -->
+    <div class="intel-page-header">
+      <div>
+        <div class="intel-page-title">
+          <span style="font-size:22px">🧠</span>
+          <h1 class="intel-title-text" style="margin:0">Menu Intelligence</h1>
+        </div>
+        <div class="rpt-sub">Bestsellers · Categories · Modifiers · Combos</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <select id="items-range" onchange="onItemsRangeChange()">
+          <option value="today">Today</option>
+          <option value="week" selected>This Week</option>
+          <option value="month">This Month</option>
+        </select>
+        <button onclick="refreshItemsPage()" class="intel-refresh-btn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="rpt-kpi-row" id="items-kpi-row" style="margin-bottom:24px">
+      <div class="rpt-kpi-card"><div class="rpt-kpi-label">🏆 Top Item</div><div class="rpt-kpi-val" id="items-kpi-top">—</div><div class="rpt-kpi-delta" id="items-kpi-top-count">—</div></div>
+      <div class="rpt-kpi-card"><div class="rpt-kpi-label">📦 Unique Items</div><div class="rpt-kpi-val" id="items-kpi-unique">—</div><div class="rpt-kpi-delta" id="items-kpi-orders">—</div></div>
+      <div class="rpt-kpi-card"><div class="rpt-kpi-label">🗂️ Top Category</div><div class="rpt-kpi-val" id="items-kpi-cat">—</div><div class="rpt-kpi-delta" id="items-kpi-cat-pct">—</div></div>
+      <div class="rpt-kpi-card"><div class="rpt-kpi-label">🔗 Combo Rate</div><div class="rpt-kpi-val" id="items-kpi-combo">—</div><div class="rpt-kpi-delta" id="items-kpi-combo-sub">—</div></div>
+    </div>
+
+    <!-- Bestsellers + Categories Row -->
+    <div class="rpt-charts-grid" style="margin-bottom:24px">
+
+      <!-- Bestsellers Panel -->
+      <div class="rpt-chart-card" style="min-height:320px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <div class="rpt-chart-title">🏆 Bestsellers</div>
+            <div class="rpt-chart-sub">Top selling items by order count</div>
+          </div>
+        </div>
+        <div id="items-bestsellers-list">
+          <div style="height:200px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Category Performance Panel -->
+      <div class="rpt-chart-card" style="min-height:320px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <div class="rpt-chart-title">🗂️ Category Performance</div>
+            <div class="rpt-chart-sub">Revenue & orders by category</div>
+          </div>
+        </div>
+        <div id="items-categories-list">
+          <div style="height:200px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Combo Intelligence + Modifier Intelligence Row -->
+    <div class="rpt-charts-row2" style="margin-bottom:24px">
+
+      <!-- Combo Panel -->
+      <div class="rpt-chart-card" style="min-height:260px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <div class="rpt-chart-title">🔗 Combo Intelligence</div>
+            <div class="rpt-chart-sub">Frequently ordered together</div>
+          </div>
+          <div class="item-intel-badge" id="items-combo-rate-badge">—% combo rate</div>
+        </div>
+        <div id="items-combos-list">
+          <div style="height:140px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Modifier Panel -->
+      <div class="rpt-chart-card" style="min-height:260px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div>
+            <div class="rpt-chart-title">⚙️ Modifier Intelligence</div>
+            <div class="rpt-chart-sub">Top add-ons & customizations</div>
+          </div>
+          <div class="item-intel-badge" id="items-mod-attach-badge">—% attach rate</div>
+        </div>
+        <div id="items-modifiers-list">
+          <div style="height:140px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Low Sellers Warning Block -->
+    <div class="rpt-chart-card" id="items-low-sellers-wrap" style="margin-bottom:24px;display:none">
+      <div class="rpt-chart-title" style="margin-bottom:12px">⚠️ Low Performing Items</div>
+      <div id="items-low-sellers-list"></div>
+    </div>
+
+  </div>
+</div>
+<!-- /ITEM INTELLIGENCE PAGE -->
+
+<!-- OPERATIONAL INTELLIGENCE PAGE — Phase 7J.6 -->
+<div class="page" id="page-operations">
+  <div class="crm-page-wrap">
+
+    <!-- Page Header -->
+    <div class="intel-page-header">
+      <div>
+        <div class="intel-page-title">
+          <div class="intel-title-accent"></div>
+          <div class="intel-title-text">⚙️ Operational Intelligence</div>
+        </div>
+        <div class="intel-title-sub">Live kitchen, table, staff &amp; SLA analytics</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <select id="ops-range">
+          <option value="today">Today</option>
+          <option value="week">This Week</option>
+          <option value="month">This Month</option>
+        </select>
+        <button onclick="_refreshOpsPage()" class="intel-refresh-btn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- Overview KPI Cards — 3 per row on desktop -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px">
+      <div class="rpt-kpi-card kpi-violet">
+        <div class="rpt-kpi-label">🟢 Active Orders</div>
+        <div class="rpt-kpi-val" id="ops-kpi-active">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-amber">
+        <div class="rpt-kpi-label">⏱ Delayed Orders</div>
+        <div class="rpt-kpi-val" id="ops-kpi-delayed">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-sapphire">
+        <div class="rpt-kpi-label">🪑 Tables Occupied</div>
+        <div class="rpt-kpi-val" id="ops-kpi-tables-occ">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-emerald">
+        <div class="rpt-kpi-label">🍳 Avg Prep Time</div>
+        <div class="rpt-kpi-val" id="ops-kpi-avg-prep">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-violet">
+        <div class="rpt-kpi-label">✅ SLA Score</div>
+        <div class="rpt-kpi-val" id="ops-kpi-sla-score">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-sapphire">
+        <div class="rpt-kpi-label">🔄 Avg Turnover</div>
+        <div class="rpt-kpi-val" id="ops-kpi-turnover">—</div>
+      </div>
+    </div>
+
+    <!-- Kitchen + Tables row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px">
+
+      <!-- Kitchen Efficiency -->
+      <div class="rpt-chart-card">
+        <div class="rpt-chart-title" style="margin-bottom:16px">🍳 Kitchen Efficiency</div>
+        <div id="ops-kitchen-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--edge)">
+            <span style="font-size:13px;color:var(--text-dim)">Avg Prep Time</span>
+            <span style="font-weight:700;color:var(--violet)" id="ops-kitchen-avg-prep">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--edge)">
+            <span style="font-size:13px;color:var(--text-dim)">Efficiency Score</span>
+            <span style="font-weight:700;color:var(--emerald)" id="ops-kitchen-eff">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <span style="font-size:13px;color:var(--text-dim)">Delayed KOTs</span>
+            <span style="font-weight:700;color:var(--crimson)" id="ops-kitchen-delayed">—</span>
+          </div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px">Station Load</div>
+          <div id="ops-kitchen-stations" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </div>
+
+      <!-- Table Utilization -->
+      <div class="rpt-chart-card">
+        <div class="rpt-chart-title" style="margin-bottom:16px">🪑 Table Utilization</div>
+        <div id="ops-tables-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--edge)">
+            <span style="font-size:13px;color:var(--text-dim)">Occupied / Total</span>
+            <span style="font-weight:700;color:var(--violet)" id="ops-tables-ratio">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--edge)">
+            <span style="font-size:13px;color:var(--text-dim)">Utilization Rate</span>
+            <span style="font-weight:700;color:var(--emerald)" id="ops-tables-util">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--edge)">
+            <span style="font-size:13px;color:var(--text-dim)">Avg Dining Time</span>
+            <span style="font-weight:700;color:var(--text)" id="ops-tables-avg-dining">—</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <span style="font-size:13px;color:var(--text-dim)">Over SLA Tables</span>
+            <span style="font-weight:700;color:var(--crimson)" id="ops-tables-oversla">—</span>
+          </div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px">Long Occupancy</div>
+          <div id="ops-tables-long-list" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Staff Performance (summary only — full analytics: Staff Analytics tab) -->
+    <div class="rpt-chart-card" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="rpt-chart-title">👤 Staff Performance</div>
+        <button onclick="showPage('staff')" style="background:var(--violet-dim);border:1px solid var(--violet-edge);color:var(--violet);padding:5px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">View Full Analytics →</button>
+      </div>
+      <div id="ops-staff-list" style="display:flex;flex-direction:column;gap:10px">
+        <div style="height:80px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- SLA & Delays -->
+    <div class="rpt-chart-card" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="rpt-chart-title">🚨 SLA &amp; Delay Alerts</div>
+        <span id="ops-sla-score-badge" style="font-size:12px;font-weight:700;padding:4px 14px;border-radius:20px;background:var(--surface3);border:1px solid var(--edge);color:var(--text-dim)">SLA: —</span>
+      </div>
+      <div id="ops-delays-list" style="display:flex;flex-direction:column;gap:8px">
+        <div style="height:60px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+
+    <!-- Phase 7F.DISCOUNT.INTEL.2 — Live Operations Activity Feed -->
+    <div class="rpt-chart-card" style="margin-bottom:28px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap">
+        <div>
+          <div class="rpt-chart-title" style="margin-bottom:4px">🏷️ Live Discount Activity</div>
+          <div style="font-size:11px;color:var(--text-dim)">Realtime discount events · Override tracking · Security alerts</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <span id="ops-discount-count" style="font-size:11px;color:var(--text-dim);font-weight:600"></span>
+          <span id="ops-discount-live-dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--emerald);animation:livePulse 2s infinite"></span>
+        </div>
+      </div>
+
+      <!-- Filter chips — 7F.DISCOUNT.INTEL.2.1 -->
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="ops-feed-filter-btn active" onclick="_setOpsFeedFilter('all', this)">All Events</button>
+        <button class="ops-feed-filter-btn" onclick="_setOpsFeedFilter('discount_applied', this)">🏷️ Discounts</button>
+        <button class="ops-feed-filter-btn" onclick="_setOpsFeedFilter('override_approved', this)">✅ Overrides</button>
+        <button class="ops-feed-filter-btn" onclick="_setOpsFeedFilter('blocked', this)">🚫 Blocked</button>
+      </div>
+
+      <!-- Feed list — max-height with scroll, newest first -->
+      <div id="ops-discount-feed" style="display:flex;flex-direction:column;gap:7px;max-height:380px;overflow-y:auto;contain:content">
+        <div style="height:60px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- /OPERATIONAL INTELLIGENCE PAGE -->
+
+<!-- ══════════════════════════ STAFF ANALYTICS PAGE ══════════════════════════ -->
+<div class="page" id="page-staff">
+  <div class="crm-page-wrap">
+
+    <!-- Page Header -->
+    <div class="intel-page-header">
+      <div>
+        <div class="intel-page-title">
+          <div class="intel-title-accent"></div>
+          <div class="intel-title-text">👤 Staff Performance Analytics</div>
+        </div>
+        <div class="intel-title-sub">Waiter leaderboard · Cashier metrics · Kitchen productivity · Activity intelligence</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <select id="staff-range" onchange="_onStaffRangeChange()">
+          <option value="today">Today</option>
+          <option value="week">This Week</option>
+          <option value="month">This Month</option>
+        </select>
+        <button onclick="_refreshStaffPage()" class="intel-refresh-btn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px" id="staff-kpi-row">
+      <div class="rpt-kpi-card kpi-violet">
+        <div class="rpt-kpi-label">📋 Total Orders</div>
+        <div class="rpt-kpi-val" id="staff-kpi-orders">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-emerald">
+        <div class="rpt-kpi-label">✅ Settlement Rate</div>
+        <div class="rpt-kpi-val" id="staff-kpi-settle-rate">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-sapphire">
+        <div class="rpt-kpi-label">💰 Total Revenue</div>
+        <div class="rpt-kpi-val" id="staff-kpi-revenue">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-amber">
+        <div class="rpt-kpi-label">👥 Active Waiters</div>
+        <div class="rpt-kpi-val" id="staff-kpi-waiters">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-emerald">
+        <div class="rpt-kpi-label">🍳 Kitchen Completion</div>
+        <div class="rpt-kpi-val" id="staff-kpi-kitchen">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-violet">
+        <div class="rpt-kpi-label">🧾 Bills Processed</div>
+        <div class="rpt-kpi-val" id="staff-kpi-bills">—</div>
+      </div>
+    </div>
+
+    <!-- Waiter Leaderboard -->
+    <div class="rpt-chart-card" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div class="rpt-chart-title">🏆 Waiter Leaderboard</div>
+        <span id="staff-waiter-period" style="font-size:11px;color:var(--text-dim);font-weight:600"></span>
+      </div>
+      <div id="staff-waiter-list" style="display:flex;flex-direction:column;gap:10px">
+        <div style="height:100px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- Cashier + Kitchen row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px">
+
+      <!-- Cashier Analytics -->
+      <div class="rpt-chart-card">
+        <div class="rpt-chart-title" style="margin-bottom:16px">🧾 Cashier Analytics</div>
+        <div id="staff-cashier-body">
+          <div style="height:80px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Kitchen Productivity -->
+      <div class="rpt-chart-card">
+        <div class="rpt-chart-title" style="margin-bottom:16px">🍳 Kitchen Productivity</div>
+        <div id="staff-kitchen-body">
+          <div style="height:80px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Phase 7F.DISCOUNT.INTEL.1 — Staff Discount Analytics -->
+    <div class="rpt-chart-card" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div class="rpt-chart-title">🏷️ Staff Discount Analytics</div>
+        <span id="staff-discount-period" style="font-size:11px;color:var(--text-dim);font-weight:600">Today</span>
+      </div>
+      <!-- KPI mini-row -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px" id="staff-discount-kpi-row">
+        <div style="text-align:center;padding:10px 6px;background:var(--surface3);border:1px solid var(--edge);border-radius:10px">
+          <div style="font-size:18px;font-weight:800;color:var(--violet)" id="sda-total-count">—</div>
+          <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:2px">Total Discounts</div>
+        </div>
+        <div style="text-align:center;padding:10px 6px;background:var(--surface3);border:1px solid var(--edge);border-radius:10px">
+          <div style="font-size:18px;font-weight:800;color:var(--amber)" id="sda-total-overrides">—</div>
+          <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:2px">Overrides Used</div>
+        </div>
+        <div style="text-align:center;padding:10px 6px;background:var(--surface3);border:1px solid var(--edge);border-radius:10px">
+          <div style="font-size:18px;font-weight:800;color:var(--crimson)" id="sda-total-blocked">—</div>
+          <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:2px">Blocked Attempts</div>
+        </div>
+        <div style="text-align:center;padding:10px 6px;background:var(--surface3);border:1px solid var(--edge);border-radius:10px">
+          <div style="font-size:18px;font-weight:800;color:var(--emerald)" id="sda-total-amount">—</div>
+          <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:2px">Flat Discounted</div>
+        </div>
+      </div>
+      <!-- Per-staff breakdown -->
+      <div id="staff-discount-list" style="display:flex;flex-direction:column;gap:8px">
+        <div style="height:60px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         Phase 7F.DISCOUNT.INTEL.3 — DISCOUNT INTELLIGENCE
+         ══════════════════════════════════════════════════════════════════ -->
+
+    <!-- Section Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:28px 0 16px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:3px;height:22px;border-radius:3px;background:linear-gradient(180deg,#7C3AED,#3B82F6)"></div>
+        <div style="font-size:14px;font-weight:800;letter-spacing:-0.3px">🔍 Discount Intelligence</div>
+        <span style="font-size:10px;font-weight:700;color:#a78bfa;background:rgba(124,58,237,0.1);padding:2px 8px;border-radius:8px;border:1px solid rgba(124,58,237,0.25)">7F.DISCOUNT.INTEL.3</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <select id="di-range" onchange="_onDiscountIntelRangeChange()" style="font-size:12px;padding:4px 8px;background:var(--surface3);border:1px solid var(--edge);border-radius:8px;color:var(--text)">
+          <option value="today">Today</option>
+          <option value="week">This Week</option>
+          <option value="month">This Month</option>
+        </select>
+        <button onclick="_refreshDiscountIntelligence()" class="intel-refresh-btn" title="Refresh Discount Intelligence">&#8635; Refresh</button>
+      </div>
+    </div>
+
+    <!-- 7F.DISCOUNT.INTEL.3.1 — Enhanced KPI Row -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px">
+      <div style="text-align:center;padding:14px 10px;background:var(--surface);border:1px solid var(--edge);border-radius:12px">
+        <div style="font-size:22px;font-weight:800;color:var(--violet)" id="di-kpi-total">—</div>
+        <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:3px">Total Discounts</div>
+      </div>
+      <div style="text-align:center;padding:14px 10px;background:var(--surface);border:1px solid var(--edge);border-radius:12px">
+        <div style="font-size:22px;font-weight:800;color:var(--emerald)" id="di-kpi-amount">—</div>
+        <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:3px">Revenue Impact</div>
+      </div>
+      <div style="text-align:center;padding:14px 10px;background:var(--surface);border:1px solid var(--edge);border-radius:12px">
+        <div style="font-size:22px;font-weight:800;color:var(--sapphire)" id="di-kpi-avg">—</div>
+        <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:3px">Avg Discount</div>
+      </div>
+      <div style="text-align:center;padding:14px 10px;background:var(--surface);border:1px solid var(--edge);border-radius:12px">
+        <div style="font-size:22px;font-weight:800;color:#f59e0b" id="di-kpi-overrides">—</div>
+        <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:3px">Override Requests</div>
+      </div>
+      <div style="text-align:center;padding:14px 10px;background:var(--surface);border:1px solid var(--edge);border-radius:12px">
+        <div style="font-size:22px;font-weight:800;color:var(--crimson)" id="di-kpi-blocked">—</div>
+        <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:3px">Blocked Attempts</div>
+      </div>
+      <div style="text-align:center;padding:14px 10px;background:var(--surface);border:1px solid var(--edge);border-radius:12px">
+        <div style="font-size:22px;font-weight:800;color:var(--text)" id="di-kpi-staff-count">—</div>
+        <div style="font-size:10px;color:var(--text-dim);font-weight:600;margin-top:3px">Staff Tracked</div>
+      </div>
+    </div>
+
+    <!-- 7F.DISCOUNT.INTEL.3.2 — Top Discount Staff Cards -->
+    <div class="rpt-chart-card" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div class="rpt-chart-title">&#127942; Top Discount Staff</div>
+        <span style="font-size:11px;color:var(--text-dim);font-weight:600">Ranked by discount count · risk flagged</span>
+      </div>
+      <div id="di-top-staff-cards" style="display:flex;flex-direction:column;gap:10px">
+        <div style="height:80px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- 7F.DISCOUNT.INTEL.3.3 — Override Analytics -->
+    <div class="rpt-chart-card" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="rpt-chart-title">&#128273; Override Analytics</div>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="text-align:center">
+            <div style="font-size:16px;font-weight:800;color:var(--emerald)" id="di-override-total">—</div>
+            <div style="font-size:10px;color:var(--text-dim);font-weight:600">Approved</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:16px;font-weight:800;color:var(--crimson)" id="di-override-rejected">—</div>
+            <div style="font-size:10px;color:var(--text-dim);font-weight:600">Rejected</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:16px;font-weight:800;color:#f59e0b" id="di-override-rate">—</div>
+            <div style="font-size:10px;color:var(--text-dim);font-weight:600">Override Rate</div>
+          </div>
+        </div>
+      </div>
+      <div id="di-override-list" style="display:flex;flex-direction:column;gap:8px">
+        <div style="height:60px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- 7F.DISCOUNT.INTEL.3.4 — Security & Fraud Signals -->
+    <div class="rpt-chart-card" style="margin-bottom:18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="rpt-chart-title">&#128737; Security &amp; Fraud Signals</div>
+        <span id="di-fraud-count" style="font-size:11px;font-weight:700;color:var(--text-dim)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);margin-bottom:12px">
+        Automated detection · Foundation for AI intelligence · Patterns updated in real-time
+      </div>
+      <div id="di-fraud-signals" style="display:flex;flex-direction:column;gap:8px">
+        <div style="height:60px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- Activity Intelligence -->
+    <div class="rpt-chart-card" style="margin-bottom:28px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="rpt-chart-title">&#128225; Activity Intelligence</div>
+        <span id="staff-activity-count" style="font-size:11px;color:var(--text-dim);font-weight:600"></span>
+      </div>
+      <div id="staff-activity-list" style="display:flex;flex-direction:column;gap:8px">
+        <div style="height:80px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- /STAFF ANALYTICS PAGE -->
+
+<!-- ══════════════════════════ FORECAST PAGE ══════════════════════════ -->
+<!-- Phase 7J.10 — Forecasting Foundation -->
+<div class="page" id="page-forecast">
+  <div class="crm-page-wrap">
+
+    <!-- Page Header -->
+    <div class="intel-page-header">
+      <div>
+        <div class="intel-page-title">
+          <div class="intel-title-accent"></div>
+          <div class="intel-title-text">🔮 Predictive Forecasting</div>
+        </div>
+        <div class="intel-title-sub">Sales trends · Peak hours · Item demand · Staffing outlook</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <select id="forecast-range" onchange="_onForecastRangeChange()">
+          <option value="today">Today</option>
+          <option value="week" selected>This Week</option>
+          <option value="month">This Month</option>
+        </select>
+        <button onclick="_refreshForecastPage()" class="intel-refresh-btn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- Forecast KPI Banner -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px" id="forecast-kpi-row">
+      <div class="rpt-kpi-card kpi-violet">
+        <div class="rpt-kpi-label">📈 Projected Revenue</div>
+        <div class="rpt-kpi-val" id="fc-kpi-revenue">—</div>
+        <div class="rpt-kpi-delta" id="fc-kpi-revenue-label" style="font-size:11px;color:var(--text-dim);margin-top:2px">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-emerald">
+        <div class="rpt-kpi-label">📦 Projected Orders</div>
+        <div class="rpt-kpi-val" id="fc-kpi-orders">—</div>
+        <div class="rpt-kpi-delta" id="fc-kpi-orders-label" style="font-size:11px;color:var(--text-dim);margin-top:2px">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-amber">
+        <div class="rpt-kpi-label">⏰ Peak Rush Hour</div>
+        <div class="rpt-kpi-val" id="fc-kpi-peak" style="font-size:18px">—</div>
+        <div class="rpt-kpi-delta" id="fc-kpi-peak-sub" style="font-size:11px;color:var(--text-dim);margin-top:2px">—</div>
+      </div>
+      <div class="rpt-kpi-card kpi-sapphire">
+        <div class="rpt-kpi-label">🍽️ Top Demand Item</div>
+        <div class="rpt-kpi-val" id="fc-kpi-item" style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+        <div class="rpt-kpi-delta" id="fc-kpi-item-sub" style="font-size:11px;color:var(--text-dim);margin-top:2px">—</div>
+      </div>
+    </div>
+
+    <!-- Row 1: Sales Trend + Peak Hours -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px">
+
+      <!-- Sales Trend Forecast -->
+      <div class="rpt-chart-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div class="rpt-chart-title">📊 Sales Trend</div>
+          <span id="fc-sales-growth" style="font-size:12px;font-weight:700;color:var(--emerald,#34d399)"></span>
+        </div>
+        <div class="rpt-chart-sub" style="margin-bottom:12px" id="fc-sales-sub">Analysing historical revenue…</div>
+        <div id="fc-sales-chart" style="height:140px;position:relative">
+          <div style="height:100%;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+        <div class="intel-projection-box">
+          <div class="intel-projection-label">Next Period Projection</div>
+          <div class="intel-projection-val" id="fc-sales-projection">—</div>
+          <div class="intel-projection-sub" id="fc-sales-projection-label">Based on trend analysis</div>
+        </div>
+      </div>
+
+      <!-- Peak Hour Prediction -->
+      <div class="rpt-chart-card">
+        <div class="rpt-chart-title" style="margin-bottom:14px">⏱️ Hourly Order Pattern</div>
+        <div id="fc-peak-chart" style="height:140px;position:relative">
+          <div style="height:100%;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+        <div style="margin-top:14px" id="fc-peak-windows">
+          <div style="font-size:11px;color:var(--text-dim);font-weight:600;margin-bottom:8px">RUSH WINDOWS</div>
+          <div id="fc-peak-windows-list" style="display:flex;flex-wrap:wrap;gap:8px">
+            <span style="color:var(--text-dim);font-size:13px">Loading…</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Row 2: Item Demand + Staffing -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px">
+
+      <!-- Item Demand Trends -->
+      <div class="rpt-chart-card">
+        <div class="rpt-chart-title" style="margin-bottom:16px">🍽️ Item Demand Forecast</div>
+        <div id="fc-items-list" style="display:flex;flex-direction:column;gap:10px">
+          <div style="height:80px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Staffing Outlook -->
+      <div class="rpt-chart-card">
+        <div class="rpt-chart-title" style="margin-bottom:14px">👥 Staffing Outlook</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px" id="fc-staffing-kpis">
+          <div class="intel-mini-kpi">
+            <div class="intel-mini-kpi-label">Active Waiters</div>
+            <div class="intel-mini-kpi-val" id="fc-staff-waiters">—</div>
+          </div>
+          <div class="intel-mini-kpi">
+            <div class="intel-mini-kpi-label">Peak Staff Need</div>
+            <div class="intel-mini-kpi-val" id="fc-staff-peak-need">—</div>
+          </div>
+          <div class="intel-mini-kpi">
+            <div class="intel-mini-kpi-label">Kitchen Load</div>
+            <div class="intel-mini-kpi-val" id="fc-staff-kitchen">—</div>
+          </div>
+          <div class="intel-mini-kpi">
+            <div class="intel-mini-kpi-label">Peak At</div>
+            <div class="intel-mini-kpi-val" style="font-size:16px" id="fc-staff-peak-hour">—</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-dim);font-weight:600;margin-bottom:8px">TOP WORKLOAD — WAITERS</div>
+        <div id="fc-waiter-pressure" style="display:flex;flex-direction:column;gap:6px">
+          <div style="color:var(--text-dim);font-size:13px">Loading…</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Category Demand Trends -->
+    <div class="rpt-chart-card" style="margin-bottom:28px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="rpt-chart-title">📂 Category Demand Trends</div>
+        <span id="fc-cat-total" style="font-size:11px;color:var(--text-dim);font-weight:600"></span>
+      </div>
+      <div id="fc-category-list" style="display:flex;flex-direction:column;gap:8px">
+        <div style="height:60px;display:flex;align-items:center;justify-content:center"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- /FORECAST PAGE -->
+
+</div><!-- /content-area -->
+
+<!-- CRM CUSTOMER DRAWER -->
+<div class="crm-drawer-overlay" id="crm-overlay" onclick="closeCrmDrawer()"></div>
+<div class="crm-drawer" id="crm-drawer">
+  <div class="crm-drawer-head">
+    <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:0">
+      <div class="crm-drawer-avatar" id="crm-drawer-avatar" style="background:linear-gradient(135deg,#A78BFA,#7C3AED)">A</div>
+      <div style="min-width:0">
+        <div class="crm-drawer-name"  id="crm-drawer-name">—</div>
+        <div class="crm-drawer-phone" id="crm-drawer-phone">—</div>
+      </div>
+    </div>
+    <button class="crm-drawer-close" onclick="closeCrmDrawer()">✕ Close</button>
+  </div>
+  <div class="crm-drawer-body" id="crm-drawer-body">
+    <!-- filled dynamically by intelligence.js -->
+  </div>
+</div>
+
+<!--
+  ══════════════════════════════════════════
+  Phase 7J.1 — SCRIPT LOAD ORDER
+  Shared utilities before module JS.
+  ══════════════════════════════════════════
+-->
+<script src="../assets/js/shared/eventbus.js"></script>
+<script src="../assets/js/shared/notify.js"></script>
+<script src="../assets/js/shared/auth.js"></script>
+<script src="../assets/js/shared/api.js"></script>
+<script src="../assets/js/shared/analytics-api.js"></script>
+<script src="../assets/js/shared/broadcast-sync.js"></script>
+<script src="../assets/js/shared/realtime-analytics-engine.js"></script>
+<script src="../assets/js/shared/reporting-engine.js"></script>
+<script src="../assets/js/shared/revenue-engine.js"></script>
+<!-- Phase 7F.DISCOUNT.DEBUG.1 — Discount Intelligence Pipeline -->
+<!-- These scripts must load BEFORE intelligence.js so the discount pipeline -->
+<!-- is initialized and eventBus listeners are registered before the page renders. -->
+<script src="../assets/js/shared/role-registry.js" onerror="console.warn('[Intelligence] role-registry not found')"></script>
+<script src="../assets/js/shared/role-priority.js" onerror="console.warn('[Intelligence] role-priority not found')"></script>
+<script src="../assets/js/shared/staff-manager.js" onerror="console.warn('[Intelligence] staff-manager not found')"></script>
+<script src="../assets/js/shared/runtime-role-context.js" onerror="console.warn('[Intelligence] runtime-role-context not found')"></script>
+<script src="../assets/js/shared/permission-engine.js" onerror="console.warn('[Intelligence] permission-engine not found')"></script>
+<script src="../assets/js/shared/current-staff.js" onerror="console.warn('[Intelligence] current-staff not found')"></script>
+<script src="../assets/js/shared/activity-logger.js" onerror="console.warn('[Intelligence] activity-logger not found')"></script>
+<script src="../assets/js/shared/discount-permissions.js" onerror="console.warn('[Intelligence] discount-permissions not found')"></script>
+<script src="../assets/js/shared/discount-runtime.js" onerror="console.warn('[Intelligence] discount-runtime not found')"></script>
+<script src="../assets/js/shared/discount-audit-pipeline.js" onerror="console.warn('[Intelligence] discount-audit-pipeline not found')"></script>
+<!-- End Phase 7F.DISCOUNT.DEBUG.1 -->
+<!-- Phase 7H.11 — Customer Intelligence Engine — MUST load before intelligence.js -->
+<script src="../assets/js/shared/customer-intelligence-engine.js" onerror="console.warn('[Intelligence] customer-intelligence-engine.js not found — local CRM enrichment disabled')"></script>
+<script src="intelligence.js"></script>
+
+</body>
+</html>

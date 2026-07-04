@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TableFlow — Super Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<link rel="stylesheet" href="/superadmin/superadmin.css">
+</head>
+<body>
+
+<!-- ═══════════════════ LOGIN SCREEN ═══════════════════ -->
+<div id="loginScreen">
+  <div class="login-grid"></div>
+  <div class="login-box">
+    <div class="login-badge">🛡 SUPER ADMIN</div>
+    <div class="login-title">Control Panel</div>
+    <div class="login-sub">TableFlow Platform Management</div>
+    <div>
+      <label class="f-label">Email</label>
+      <input class="f-input" id="sa-email" type="email" placeholder="admin@tableflow.com" autocomplete="email"/>
+      <label class="f-label">Password</label>
+      <input class="f-input" id="sa-password" type="password" placeholder="••••••••••" autocomplete="current-password" style="margin-bottom:0;"/>
+    </div>
+    <button class="btn-primary" id="sa-login-btn" onclick="saLogin()" style="margin-top:20px;">Access Control Panel →</button>
+    <div class="login-err" id="sa-login-err"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ APP SHELL ═══════════════════ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-icon">🍽</div>
+      <div>
+        <div class="sb-logo-text">TableFlow</div>
+        <div class="sb-logo-sub">Super Admin</div>
+      </div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-section">Platform</div>
+      <button class="sb-item active" onclick="switchTab('overview')" id="nav-overview">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Overview
+      </button>
+      <button class="sb-item" onclick="switchTab('analytics')" id="nav-analytics">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Analytics
+      </button>
+      <div class="sb-section">Management</div>
+      <button class="sb-item" onclick="switchTab('restaurants')" id="nav-restaurants">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4v13l-9 4-9-4V7z"/><path d="M12 3v18"/><path d="M3 7l9 4 9-4"/></svg>
+        Restaurants
+      </button>
+      <button class="sb-item" onclick="switchTab('users')" id="nav-users">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        POS Users
+      </button>
+      <div class="sb-section">Actions</div>
+      <button class="sb-item" onclick="switchTab('create')" id="nav-create">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        Create Restaurant
+      </button>
+    </nav>
+    <div class="sb-footer">
+      <div class="sb-admin-info">
+        <div class="sb-avatar" id="sb-avatar">SA</div>
+        <div>
+          <div class="sb-admin-name" id="sb-admin-email">admin@tableflow.com</div>
+          <div class="sb-admin-role">SUPER ADMIN</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div>
+          <div class="page-title" id="page-title">Platform Overview</div>
+          <div class="page-sub" id="page-sub">All restaurants and platform health at a glance</div>
+        </div>
+        <div class="topbar-divider"></div>
+        <div class="platform-badge">LIVE</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="loadData()">↻ Refresh</button>
+        <button class="btn btn-amber btn-sm" onclick="switchTab('create')">+ New Restaurant</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- OVERVIEW TAB -->
+      <div class="tab-view active" id="tab-overview">
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card amber"><div class="stat-val" id="s-total">—</div><div class="stat-label">Total Restaurants</div><div class="stat-icon">🏪</div></div>
+          <div class="stat-card green"><div class="stat-val" id="s-active">—</div><div class="stat-label">Active</div><div class="stat-icon">✅</div></div>
+          <div class="stat-card blue"><div class="stat-val" id="s-trial">—</div><div class="stat-label">On Trial</div><div class="stat-icon">⏳</div></div>
+          <div class="stat-card red"><div class="stat-val" id="s-suspended">—</div><div class="stat-label">Suspended</div><div class="stat-icon">🚫</div></div>
+          <div class="stat-card green"><div class="stat-val" id="s-setup">—</div><div class="stat-label">Setup Done</div><div class="stat-icon">⚙️</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Recent Restaurants</div>
+            <button class="btn btn-ghost btn-sm" onclick="switchTab('restaurants')">View All →</button>
+          </div>
+          <div class="table-wrap" id="recent-table-wrap">
+            <div class="table-loading"><div class="spinner"></div><br>Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESTAURANTS TAB -->
+      <div class="tab-view" id="tab-restaurants">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">All Restaurants</div>
+            <div class="search-wrap">
+              <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="search-input" id="search-input" placeholder="Search name, email, ID…" oninput="filterRestaurants()"/>
+            </div>
+          </div>
+          <div class="table-wrap" id="restaurants-table-wrap">
+            <div class="table-loading"><div class="spinner"></div><br>Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CREATE TAB -->
+      <div class="tab-view" id="tab-create">
+        <div class="card" style="max-width:680px;">
+          <div class="card-head">
+            <div class="card-title">Create New Restaurant</div>
+            <div style="font-size:12px;color:var(--ink3);">Restaurant ID is auto-generated</div>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group full">
+                <label class="form-label">Restaurant Name *</label>
+                <input class="form-control" id="c-name" placeholder="e.g. Royal Café" type="text"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Owner Email *</label>
+                <input class="form-control" id="c-email" placeholder="owner@restaurant.com" type="email"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Temporary Password *</label>
+                <input class="form-control" id="c-password" placeholder="Min 6 characters" type="text"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Plan</label>
+                <select class="form-control" id="c-plan">
+                  <option value="trial">Trial (14 days)</option>
+                  <option value="starter">Starter</option>
+                  <option value="pro">Pro</option>
+                  <option value="enterprise">Enterprise</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Initial Status</label>
+                <select class="form-control" id="c-status">
+                  <option value="trial">Trial</option>
+                  <option value="active">Active</option>
+                </select>
+              </div>
+              <!-- Phase 6A.1: Subscription fields -->
+              <div class="form-group">
+                <label class="form-label">Expiry Date <span style="color:var(--ink3);font-weight:400;">(optional)</span></label>
+                <input class="form-control" id="c-expiry-date" type="date"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Max Users <span style="color:var(--ink3);font-weight:400;">(0 = unlimited)</span></label>
+                <input class="form-control" id="c-max-users" type="number" min="0" placeholder="0"/>
+              </div>
+            </div>
+            <!-- Phase 2: Superadmin-managed webhook URLs -->
+            <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--bg3);">
+              <div style="font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px;">Webhook URLs <span style="font-weight:400;opacity:0.6;">(optional — can be set later)</span></div>
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label class="form-label">Confirm Order Webhook</label>
+                  <input class="form-control" id="c-wh-confirm" placeholder="https://n8n.example.com/webhook/confirm" type="url"/>
+                </div>
+                <div class="form-group full">
+                  <label class="form-label">Prepare Order Webhook</label>
+                  <input class="form-control" id="c-wh-prepare" placeholder="https://n8n.example.com/webhook/prepare" type="url"/>
+                </div>
+                <div class="form-group full">
+                  <label class="form-label">Mark Paid Webhook</label>
+                  <input class="form-control" id="c-wh-markpaid" placeholder="https://n8n.example.com/webhook/mark-paid" type="url"/>
+                </div>
+                <div class="form-group full">
+                  <label class="form-label">Cancel Order Webhook</label>
+                  <input class="form-control" id="c-wh-cancel" placeholder="https://n8n.example.com/webhook/cancel" type="url"/>
+                </div>
+              </div>
+            </div>
+            <!-- Phase 3: Online Payments Configuration -->
+            <div class="payment-section" style="margin-top:20px;">
+              <div class="payment-section-head">
+                <div class="payment-section-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                  Online Payments Configuration
+                </div>
+                <div class="toggle-wrap">
+                  <span class="toggle-label" id="c-pay-label">Disabled</span>
+                  <label class="toggle">
+                    <input type="checkbox" id="c-pay-enabled" onchange="togglePaymentFields('c')"/>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+              <div id="c-pay-fields" class="payment-fields" style="display:none;">
+                <!-- ── Automation Method selector (new) ── -->
+                <div class="form-group">
+                  <label class="form-label">Online Payment Automation Method</label>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:140px;padding:10px 12px;border:1px solid rgba(167,139,250,0.35);border-radius:8px;background:var(--surface);">
+                      <input type="radio" name="c-automation-method" value="razorpay_qr" checked onchange="toggleAutomationMethod('c')">
+                      <span style="font-size:13px;font-weight:600;">📷 Razorpay QR</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:140px;padding:10px 12px;border:1px solid rgba(167,139,250,0.35);border-radius:8px;background:var(--surface);">
+                      <input type="radio" name="c-automation-method" value="whatsapp_link" onchange="toggleAutomationMethod('c')">
+                      <span style="font-size:13px;font-weight:600;">💬 WhatsApp Payment Link</span>
+                    </label>
+                  </div>
+                </div>
+                <!-- ── WhatsApp Webhook URL (shown only for whatsapp_link) ── -->
+                <div class="form-group" id="c-wa-webhook-group" style="display:none;">
+                  <label class="form-label">Payment Link Webhook URL <span style="color:var(--red);">*</span></label>
+                  <input class="form-control" id="c-wa-webhook" placeholder="https://your-n8n-instance.com/webhook/..." type="url" autocomplete="off"/>
+                  <div style="margin-top:6px;font-size:11px;color:var(--ink3);">This URL is called when staff selects WhatsApp Link. n8n receives order details and sends a Razorpay payment link to the customer.</div>
+                </div>
+                <!-- ── Razorpay Credentials (always shown; required for QR, optional for WA) ── -->
+                <div id="c-rzp-creds-group">
+                <div class="form-group">
+                  <label class="form-label">Razorpay Key ID <span style="color:var(--red);">*</span></label>
+                  <input class="form-control" id="c-rzp-key-id" placeholder="rzp_test_xxxxxxxxxxxx or rzp_live_xxxxxxxxxxxx" type="text" autocomplete="off"/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Razorpay Key Secret <span style="color:var(--red);">*</span></label>
+                  <input class="form-control" id="c-rzp-key-secret" placeholder="Key secret (stored encrypted)" type="password" autocomplete="new-password"/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Razorpay Webhook Secret <span style="color:var(--ink3);font-weight:400;">(optional)</span></label>
+                  <input class="form-control" id="c-rzp-webhook-secret" placeholder="Webhook secret (stored encrypted)" type="password" autocomplete="new-password"/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Mode</label>
+                  <select class="form-control" id="c-rzp-mode">
+                    <option value="test">Test — use rzp_test_ credentials</option>
+                    <option value="live">Live — use rzp_live_ credentials</option>
+                  </select>
+                </div>
+                </div><!-- /c-rzp-creds-group -->
+                <div style="padding:10px 12px;background:var(--amber-light);border:1px solid rgba(196,124,26,0.25);border-radius:var(--radius-sm);font-size:12px;color:var(--ink3);">
+                  💡 Key secret and webhook secret are encrypted before storage. The dashboard will only use credentials for counter online payments. For WhatsApp Link mode, Razorpay credentials are used by n8n to generate the payment link.
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-amber" id="create-btn" onclick="createRestaurant()">🍽 Create Restaurant</button>
+              <button class="btn btn-ghost" onclick="clearCreateForm()">Clear</button>
+            </div>
+            <div id="create-result" style="margin-top:16px;display:none;"></div>
+          </div>
+        </div>
+      </div><!-- /tab-create -->
+
+
+      <!-- ══ POS USERS TAB (NEW) ══ -->
+      <div class="tab-view" id="tab-users">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+
+          <!-- Create User Card -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Create POS User</div>
+              <div style="font-size:12px;color:var(--ink3);">userId must be unique across the system</div>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="form-group full">
+                  <label class="form-label">User ID <span style="color:var(--red);">*</span> <span style="font-weight:400;color:var(--ink3);">(used to log in)</span></label>
+                  <input class="form-control" id="u-userid" type="text" placeholder="e.g. royal-cafe-admin" autocomplete="off" style="font-family:var(--font-mono);letter-spacing:0.3px;"/>
+                  <div style="margin-top:5px;font-size:11px;color:var(--ink3);">Alphanumeric + hyphens only. This is the login username.</div>
+                </div>
+                <div class="form-group full">
+                  <label class="form-label">Password <span style="color:var(--red);">*</span></label>
+                  <input class="form-control" id="u-password" type="text" placeholder="Min 6 characters"/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Role <span style="color:var(--red);">*</span></label>
+                  <select class="form-control" id="u-role">
+                    <option value="staff" selected>staff</option>
+                    <option value="admin">admin</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email <span style="font-weight:400;color:var(--ink3);">(optional)</span></label>
+                  <input class="form-control" id="u-email" type="email" placeholder="user@restaurant.com"/>
+                </div>
+                <div class="form-group full">
+                  <label class="form-label">Linked Restaurant ID <span style="font-weight:400;color:var(--ink3);">(optional)</span></label>
+                  <input class="form-control" id="u-restaurant-id" type="text" placeholder="e.g. royal-cafe-x82d" style="font-family:var(--font-mono);letter-spacing:0.3px;"/>
+                  <div style="margin-top:5px;font-size:11px;color:var(--ink3);">Ties this user to a specific restaurant account.</div>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-amber" id="create-user-btn" onclick="createPosUser()">Create User</button>
+                <button class="btn btn-ghost" onclick="clearUserForm()">Clear</button>
+              </div>
+              <div id="create-user-result" style="margin-top:16px;display:none;"></div>
+            </div>
+          </div>
+
+          <!-- Role Reference Card -->
+          <div class="card">
+            <div class="card-head"><div class="card-title">Role Reference</div></div>
+            <div class="card-body" style="display:grid;gap:16px;">
+              <div style="padding:16px;background:var(--amber-light);border:1px solid rgba(196,124,26,0.25);border-radius:var(--radius-sm);">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <span style="font-family:var(--font-mono);font-size:12px;font-weight:700;background:var(--amber);color:#fff;padding:3px 10px;border-radius:100px;">admin</span>
+                  <span style="font-size:13px;font-weight:600;color:var(--ink);">Restaurant Admin</span>
+                </div>
+                <div style="font-size:12px;color:var(--ink3);line-height:1.6;">Full access to dashboard: manage orders, menu, settings, view reports. Can reset staff passwords and manage POS configurations.</div>
+              </div>
+              <div style="padding:16px;background:var(--blue-light);border:1px solid rgba(26,95,168,0.2);border-radius:var(--radius-sm);">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <span style="font-family:var(--font-mono);font-size:12px;font-weight:700;background:var(--blue);color:#fff;padding:3px 10px;border-radius:100px;">staff</span>
+                  <span style="font-size:13px;font-weight:600;color:var(--ink);">Staff / Operator</span>
+                </div>
+                <div style="font-size:12px;color:var(--ink3);line-height:1.6;">Day-to-day operations: place orders, mark status, basic POS functions. Cannot access settings or restaurant configuration.</div>
+              </div>
+              <div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--bg3);border-radius:var(--radius-sm);">
+                <div style="font-size:12px;font-weight:700;color:var(--ink3);margin-bottom:6px;letter-spacing:0.3px;text-transform:uppercase;">Login Info</div>
+                <div style="font-size:12px;color:var(--ink3);line-height:1.7;">
+                  Users log in at <span style="font-family:var(--font-mono);background:var(--bg3);padding:1px 6px;border-radius:4px;">/login</span><br>
+                  Username: <strong>User ID</strong><br>
+                  Password: as set above<br>
+                  Role is embedded in the JWT token.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div><!-- /tab-users -->
+
+      <!-- ANALYTICS TAB -->
+      <div class="tab-view" id="tab-analytics">
+
+        <!-- ── Overview table (shown by default) ── -->
+        <div id="analytics-overview-panel">
+
+          <!-- Platform Leaderboard -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="an-section-title">Restaurant Leaderboard</div>
+            <button class="btn btn-ghost btn-sm" onclick="loadAnalytics()">↻ Refresh</button>
+          </div>
+          <div class="chart-card" style="margin-bottom:0;">
+            <div class="table-wrap" id="analytics-table-wrap">
+              <div class="table-loading"><div class="spinner"></div><br>Loading analytics…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Per-client detail panel (hidden until a row is clicked) ── -->
+        <div id="analytics-detail-panel" style="display:none;">
+
+          <!-- Header -->
+          <div class="client-detail-header">
+            <button class="back-btn" onclick="analyticsShowOverview()">← All Clients</button>
+            <div style="flex:1;">
+              <div class="client-detail-name" id="detail-rname">—</div>
+              <div class="client-detail-meta">
+                <span class="mono" id="detail-rid">—</span>
+                <span style="color:var(--bg3);">·</span>
+                <span id="detail-plan" style="font-size:12px;color:var(--ink3);">—</span>
+                <span style="color:var(--bg3);">·</span>
+                <span id="detail-status" style="font-size:12px;color:var(--ink3);">—</span>
+                <span style="color:var(--bg3);">·</span>
+                <span id="detail-sub-status" style="font-size:12px;color:var(--ink3);" title="Subscription Status">—</span>
+                <span style="color:var(--bg3);">·</span>
+                <span style="font-size:11px;color:var(--ink3);">Expiry:</span>
+                <span id="detail-expiry" style="font-size:12px;color:var(--ink3);">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 1: KPI Cards -->
+          <div class="kpi-grid" id="detail-kpi-cards">
+            <!-- Filled by renderClientDetail() -->
+          </div>
+
+          <!-- ROW 2: Orders Trend + Revenue Breakdown -->
+          <div class="charts-row-2">
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <div class="chart-card-title">Orders Trend</div>
+                  <div class="chart-card-sub">Daily volume — last 30 days</div>
+                </div>
+                <span class="chart-card-badge">30D</span>
+              </div>
+              <div class="chart-card-body">
+                <canvas id="chart-orders" height="170"></canvas>
+              </div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <div class="chart-card-title">Revenue Breakdown</div>
+                  <div class="chart-card-sub">Daily revenue — last 30 days (₹)</div>
+                </div>
+                <span class="chart-card-badge">₹</span>
+              </div>
+              <div class="chart-card-body">
+                <canvas id="chart-revenue" height="170"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 3: Source Donut + Order Funnel + Top Items -->
+          <div class="charts-row-3">
+            <!-- Payment Method Split (acts as source donut) -->
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <div class="chart-card-title">Payment Methods</div>
+                  <div class="chart-card-sub">Split by payment type</div>
+                </div>
+              </div>
+              <div class="chart-card-body" style="display:flex;gap:16px;align-items:center;">
+                <div style="flex:0 0 140px;height:140px;position:relative;">
+                  <canvas id="chart-payment"></canvas>
+                </div>
+                <div class="donut-legend" id="legend-payment" style="flex:1;"></div>
+              </div>
+            </div>
+
+            <!-- Order Funnel -->
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <div class="chart-card-title">Order Funnel</div>
+                  <div class="chart-card-sub">Status conversion flow</div>
+                </div>
+              </div>
+              <div class="funnel-wrap" id="detail-funnel">
+                <!-- Filled by JS -->
+              </div>
+            </div>
+
+            <!-- Status Doughnut -->
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <div class="chart-card-title">Status Breakdown</div>
+                  <div class="chart-card-sub">Orders by current status</div>
+                </div>
+              </div>
+              <div class="chart-card-body" style="display:flex;gap:16px;align-items:center;">
+                <div style="flex:0 0 130px;height:130px;position:relative;">
+                  <canvas id="chart-status"></canvas>
+                </div>
+                <div class="donut-legend" id="legend-status" style="flex:1;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROW 4: Top Items + Recent Orders -->
+          <div class="charts-row-2">
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <div class="chart-card-title">Top Selling Items</div>
+                  <div class="chart-card-sub">By order count</div>
+                </div>
+              </div>
+              <div class="chart-card-body">
+                <div class="top-items-list" id="detail-top-items"></div>
+              </div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <div class="chart-card-title">Recent Orders</div>
+                  <div class="chart-card-sub">Latest activity</div>
+                </div>
+              </div>
+              <div class="chart-card-body no-pad" style="overflow-x:auto;">
+                <table class="recent-orders-table">
+                  <thead><tr>
+                    <th>Order ID</th><th>Customer</th><th>Items</th>
+                    <th>Amount</th><th>Status</th><th>Time</th>
+                  </tr></thead>
+                  <tbody id="detail-recent-orders"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /analytics-detail-panel -->
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ═══════════════════ MODALS ═══════════════════ -->
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Edit Restaurant</div>
+      <button class="btn-close" onclick="closeModal('modal-edit')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-rid"/>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label class="form-label">Restaurant Name</label>
+          <input class="form-control" id="edit-name" type="text"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Plan</label>
+          <select class="form-control" id="edit-plan">
+            <option value="trial">Trial</option>
+            <option value="starter">Starter</option>
+            <option value="pro">Pro</option>
+            <option value="enterprise">Enterprise</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="edit-status">
+            <option value="trial">Trial</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+          </select>
+        </div>
+        <!-- Phase 6A.1: Subscription fields -->
+        <div class="form-group">
+          <label class="form-label">Subscription Status</label>
+          <select class="form-control" id="edit-sub-status">
+            <option value="trial">Trial</option>
+            <option value="active">Active</option>
+            <option value="expired">Expired</option>
+            <option value="suspended">Suspended</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Expiry Date <span style="color:var(--ink3);font-weight:400;">(leave blank = no expiry)</span></label>
+          <input class="form-control" id="edit-expiry-date" type="date"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Max Users <span style="color:var(--ink3);font-weight:400;">(0 = unlimited)</span></label>
+          <input class="form-control" id="edit-max-users" type="number" min="0" placeholder="0"/>
+        </div>
+      </div>
+      <!-- Phase 2: Webhook URLs editable by superadmin -->
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--bg3);">
+        <div style="font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px;">Webhook URLs</div>
+        <div style="display:grid;gap:12px;">
+          <div class="form-group">
+            <label class="form-label">Confirm Order Webhook</label>
+            <input class="form-control" id="edit-wh-confirm" placeholder="https://…" type="url"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prepare Order Webhook</label>
+            <input class="form-control" id="edit-wh-prepare" placeholder="https://…" type="url"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mark Paid Webhook</label>
+            <input class="form-control" id="edit-wh-markpaid" placeholder="https://…" type="url"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cancel Order Webhook</label>
+            <input class="form-control" id="edit-wh-cancel" placeholder="https://…" type="url"/>
+          </div>
+        </div>
+      </div>
+      <!-- Feature Toggles -->
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--bg3);">
+        <div style="font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px;">Feature Toggles</div>
+        <div class="payment-section-head" style="padding:12px 16px;background:var(--surface2);border:1px solid var(--bg3);border-radius:var(--radius-sm);">
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <span style="font-size:13px;font-weight:600;color:var(--ink);">🖨️ Enable Auto Printing</span>
+            <span style="font-size:11px;color:var(--ink3);">Automatically trigger bill printing when an order is marked paid</span>
+          </div>
+          <div class="toggle-wrap">
+            <span class="toggle-label" id="edit-autoprint-label">Off</span>
+            <label class="toggle">
+              <input type="checkbox" id="edit-autoprint-enabled" onchange="document.getElementById('edit-autoprint-label').textContent = this.checked ? 'On' : 'Off'; localStorage.setItem('autoPrint', this.checked);"/>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Printer Settings -->
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--bg3);">
+        <div style="font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px;">Printer Settings</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+
+          <!-- Kitchen Printer -->
+          <div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--bg3);border-radius:var(--radius-sm);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:140px;">
+                <span style="font-size:13px;font-weight:600;color:var(--ink);">🍳 Kitchen Printer</span>
+                <span style="font-size:11px;color:var(--ink3);">Used for KOT printing on place order</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <select id="edit-kitchen-printer" style="font-size:12px;padding:6px 10px;border:1px solid var(--bg3);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);min-width:180px;max-width:220px;">
+                  <option value="">— select printer —</option>
+                </select>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="loadPrinterDropdowns()" title="Refresh printer list" style="padding:6px 10px;">↺</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bill Printer -->
+          <div style="padding:12px 16px;background:var(--surface2);border:1px solid var(--bg3);border-radius:var(--radius-sm);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:140px;">
+                <span style="font-size:13px;font-weight:600;color:var(--ink);">🧾 Bill Printer</span>
+                <span style="font-size:11px;color:var(--ink3);">Used when "Print Bill" button is clicked</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <select id="edit-bill-printer" style="font-size:12px;padding:6px 10px;border:1px solid var(--bg3);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);min-width:180px;max-width:220px;">
+                  <option value="">— select printer —</option>
+                </select>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="loadPrinterDropdowns()" title="Refresh printer list" style="padding:6px 10px;">↺</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:11px;color:var(--ink3);padding:0 4px;">
+            ⓘ Requires QZ Tray running on this machine. If the list is empty, start QZ Tray and click ↺ to refresh.
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 3: Online Payments Configuration (Edit) -->
+      <div class="payment-section" style="margin-top:20px;">
+        <div class="payment-section-head">
+          <div class="payment-section-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            Online Payments
+            <span id="edit-pay-configured-badge" style="display:none;" class="payment-configured-badge">Configured</span>
+          </div>
+          <div class="toggle-wrap">
+            <span class="toggle-label" id="edit-pay-label">Disabled</span>
+            <label class="toggle">
+              <input type="checkbox" id="edit-pay-enabled" onchange="togglePaymentFields('edit')"/>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div id="edit-pay-fields" class="payment-fields" style="display:none;">
+          <div style="padding:8px 12px;background:var(--blue-light);border:1px solid rgba(26,95,168,0.2);border-radius:var(--radius-sm);font-size:12px;color:var(--blue);margin-bottom:4px;">
+            ℹ️ Leave secret fields blank to keep existing stored values.
+          </div>
+          <!-- ── Automation Method selector (new) ── -->
+          <div class="form-group">
+            <label class="form-label">Online Payment Automation Method</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:140px;padding:10px 12px;border:1px solid rgba(167,139,250,0.35);border-radius:8px;background:var(--surface);">
+                <input type="radio" name="edit-automation-method" value="razorpay_qr" onchange="toggleAutomationMethod('edit')">
+                <span style="font-size:13px;font-weight:600;">📷 Razorpay QR</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:140px;padding:10px 12px;border:1px solid rgba(167,139,250,0.35);border-radius:8px;background:var(--surface);">
+                <input type="radio" name="edit-automation-method" value="whatsapp_link" onchange="toggleAutomationMethod('edit')">
+                <span style="font-size:13px;font-weight:600;">💬 WhatsApp Payment Link</span>
+              </label>
+            </div>
+          </div>
+          <!-- ── WhatsApp Webhook URL (shown only for whatsapp_link) ── -->
+          <div class="form-group" id="edit-wa-webhook-group" style="display:none;">
+            <label class="form-label">Payment Link Webhook URL <span style="color:var(--red);">*</span></label>
+            <input class="form-control" id="edit-wa-webhook" placeholder="https://your-n8n-instance.com/webhook/..." type="url" autocomplete="off"/>
+            <div style="margin-top:6px;font-size:11px;color:var(--ink3);">Triggered by dashboard when staff selects WhatsApp Link. n8n sends payment link to customer.</div>
+          </div>
+          <!-- ── Razorpay Credentials ── -->
+          <div id="edit-rzp-creds-group">
+          <div class="form-group">
+            <label class="form-label">Razorpay Key ID <span style="color:var(--red);">*</span></label>
+            <input class="form-control" id="edit-rzp-key-id" placeholder="rzp_test_xxxxxxxxxxxx or rzp_live_xxxxxxxxxxxx" type="text" autocomplete="off"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Razorpay Key Secret <span style="color:var(--ink3);font-weight:400;">(leave blank to keep current)</span></label>
+            <input class="form-control" id="edit-rzp-key-secret" placeholder="Enter to update, blank to keep existing" type="password" autocomplete="new-password"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Razorpay Webhook Secret <span style="color:var(--ink3);font-weight:400;">(leave blank to keep current)</span></label>
+            <input class="form-control" id="edit-rzp-webhook-secret" placeholder="Enter to update, blank to keep existing" type="password" autocomplete="new-password"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mode</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select class="form-control" id="edit-rzp-mode" style="flex:1;" onchange="updateModeBadge()">
+                <option value="test">Test — rzp_test_ credentials</option>
+                <option value="live">Live — rzp_live_ credentials</option>
+              </select>
+              <span id="edit-mode-badge" class="payment-mode-badge test" style="white-space:nowrap;">TEST</span>
+            </div>
+          </div>
+          </div><!-- /edit-rzp-creds-group -->
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-amber" onclick="saveEdit()">Save Changes</button>
+        <button class="btn btn-ghost" onclick="closeModal('modal-edit')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal-overlay" id="modal-reset">
+  <div class="modal">
+    <div class="modal-head" style="background:linear-gradient(135deg,#fff3e0,#fffef9);border-bottom:1px solid rgba(230,81,0,0.15);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#ff6d00,#e65100);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <div>
+          <div class="modal-title">Reset Password</div>
+          <div style="font-size:11px;color:#e65100;font-family:var(--font-mono);margin-top:1px;">Credential Update</div>
+        </div>
+      </div>
+      <button class="btn-close" onclick="closeModal('modal-reset')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="reset-rid"/>
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff3e0;border:1px solid rgba(230,81,0,0.2);border-radius:var(--radius-sm);margin-bottom:18px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e65100" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <p style="color:#bf360c;font-size:13px;line-height:1.4;">You are resetting password for <strong id="reset-rname" style="color:#e65100;"></strong>. Share the new password securely with the owner.</p>
+      </div>
+      <div class="form-group" style="margin-bottom:18px;">
+        <label class="form-label">New Password</label>
+        <div style="position:relative;">
+          <input class="form-control" id="reset-pw" type="text" placeholder="Min 6 characters" style="padding-right:110px;font-family:var(--font-mono);letter-spacing:0.5px;"/>
+          <button type="button" onclick="generateResetPw()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:5px 10px;border-radius:6px;border:1px solid rgba(230,81,0,0.3);background:#fff3e0;color:#e65100;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">Auto-generate</button>
+        </div>
+        <div style="margin-top:6px;font-size:11px;color:var(--ink3);">Use at least 8 characters. Alphanumeric + symbols recommended.</div>
+      </div>
+      <div class="form-actions" style="margin-top:8px;">
+        <button class="btn" style="background:linear-gradient(135deg,#ff6d00,#e65100);color:#fff;font-weight:700;gap:8px;box-shadow:0 4px 14px rgba(230,81,0,0.3);" onclick="doResetPassword()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Reset Password
+        </button>
+        <button class="btn btn-ghost" onclick="closeModal('modal-reset')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Password Reset Success Modal -->
+<div class="modal-overlay" id="modal-reset-success">
+  <div class="modal" style="width:min(440px,100%);">
+    <div class="modal-head" style="background:linear-gradient(135deg,var(--green-light),#fffef9);border-bottom:1px solid rgba(30,127,78,0.15);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2e7d32,var(--green));display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <div class="modal-title" style="color:var(--green);">Password Reset!</div>
+          <div style="font-size:11px;color:var(--green);font-family:var(--font-mono);opacity:0.7;margin-top:1px;">Share with restaurant owner</div>
+        </div>
+      </div>
+      <button class="btn-close" onclick="closeModal('modal-reset-success')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--ink3);margin-bottom:16px;">Password successfully reset for <strong id="success-rname" style="color:var(--ink);"></strong>. Send the credentials below securely.</p>
+      <div style="background:var(--ink);border-radius:var(--radius-sm);padding:18px 20px;margin-bottom:18px;position:relative;">
+        <div style="font-size:10px;font-weight:700;color:var(--amber);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">New Credentials</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:rgba(255,255,255,0.45);">Restaurant ID</span>
+            <span style="font-family:var(--font-mono);font-size:12px;color:rgba(255,255,255,0.85);" id="success-rid"></span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:rgba(255,255,255,0.45);">New Password</span>
+            <span style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--amber2);letter-spacing:1px;" id="success-pw"></span>
+          </div>
+        </div>
+        <button onclick="copyResetCreds()" style="margin-top:14px;width:100%;padding:9px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.6);font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s;" id="copy-creds-btn">
+          📋 Copy Credentials
+        </button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--amber-light);border:1px solid rgba(196,124,26,0.2);border-radius:var(--radius-sm);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span style="font-size:12px;color:var(--gold);">This password will not be shown again. Copy it now!</span>
+      </div>
+      <div class="form-actions" style="margin-top:16px;">
+        <button class="btn btn-amber" onclick="closeModal('modal-reset-success')" style="flex:1;justify-content:center;">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MANAGE USERS MODAL
+     Shows all POS users (admin + staff) for a restaurant.
+     Allows reset password and add new user inline.
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-manage-users">
+  <div class="modal modal-wide">
+    <!-- Header -->
+    <div class="modal-head" style="background:linear-gradient(135deg,#f3effd,#fffef9);border-bottom:1px solid rgba(109,40,217,0.12);">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#6d28d9);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div>
+          <div class="modal-title">Manage Users</div>
+          <div style="font-size:11px;color:#7c3aed;font-family:var(--font-mono);margin-top:1px;" id="mu-restaurant-label">—</div>
+        </div>
+      </div>
+      <button class="btn-close" onclick="closeModal('modal-manage-users')">✕</button>
+    </div>
+
+    <!-- Body -->
+    <div class="modal-body" style="padding:0;">
+
+      <!-- Stats strip -->
+      <div id="mu-stats-strip" style="display:flex;gap:0;border-bottom:1px solid var(--bg3);">
+        <div style="flex:1;padding:14px 20px;border-right:1px solid var(--bg3);">
+          <div style="font-size:10px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:0.6px;">Total Users</div>
+          <div style="font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--ink);line-height:1;margin-top:3px;" id="mu-count-total">—</div>
+        </div>
+        <div style="flex:1;padding:14px 20px;border-right:1px solid var(--bg3);">
+          <div style="font-size:10px;font-weight:700;color:#bf360c;text-transform:uppercase;letter-spacing:0.6px;">Admins</div>
+          <div style="font-family:var(--font-head);font-size:22px;font-weight:800;color:#bf360c;line-height:1;margin-top:3px;" id="mu-count-admin">—</div>
+        </div>
+        <div style="flex:1;padding:14px 20px;">
+          <div style="font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:0.6px;">Staff</div>
+          <div style="font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--blue);line-height:1;margin-top:3px;" id="mu-count-staff">—</div>
+        </div>
+      </div>
+
+      <!-- User table -->
+      <div style="padding:20px 24px 0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:0.6px;">POS Users</div>
+          <button class="btn btn-sm" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;gap:6px;" onclick="toggleAddUserForm()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+            Add User
+          </button>
+        </div>
+
+        <!-- Add user inline form (hidden by default) -->
+        <div id="mu-add-form" style="display:none;margin-bottom:16px;">
+          <div class="add-user-form">
+            <div style="font-size:12px;font-weight:700;color:#6d28d9;margin-bottom:12px;display:flex;align-items:center;gap:6px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+              New POS User
+            </div>
+            <div class="add-user-form-grid">
+              <div>
+                <div style="font-size:11px;font-weight:600;color:var(--ink3);margin-bottom:5px;">User ID *</div>
+                <input id="mu-new-userid" class="form-control" placeholder="e.g. royal-cafe-staff1" style="font-family:var(--font-mono);font-size:12px;" autocomplete="off"/>
+              </div>
+              <div>
+                <div style="font-size:11px;font-weight:600;color:var(--ink3);margin-bottom:5px;">Password *</div>
+                <div style="position:relative;">
+                  <input id="mu-new-password" class="form-control" placeholder="Min 6 chars" style="font-size:13px;padding-right:82px;"/>
+                  <button type="button" onclick="muGenPw()" style="position:absolute;right:5px;top:50%;transform:translateY(-50%);padding:3px 8px;font-size:10px;font-weight:700;border:1px solid rgba(109,40,217,0.3);border-radius:5px;background:#f3effd;color:#6d28d9;cursor:pointer;">Auto</button>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:11px;font-weight:600;color:var(--ink3);margin-bottom:5px;">Role *</div>
+                <select id="mu-new-role" class="form-control" style="font-size:13px;">
+                  <option value="staff">staff</option>
+                  <option value="admin">admin</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <div style="font-size:11px;font-weight:600;color:var(--ink3);margin-bottom:5px;">Email <span style="font-weight:400;opacity:0.6;">(optional)</span></div>
+              <input id="mu-new-email" class="form-control" placeholder="user@restaurant.com" type="email" style="font-size:13px;max-width:320px;"/>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button class="btn btn-sm" style="background:#6d28d9;color:#fff;border:none;" id="mu-add-btn" onclick="muAddUser()">
+                Create User
+              </button>
+              <button class="btn btn-ghost btn-sm" onclick="toggleAddUserForm()">Cancel</button>
+            </div>
+            <div id="mu-add-result" style="display:none;margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <!-- Users list -->
+        <div id="mu-users-wrap">
+          <div class="table-loading"><div class="spinner"></div><br>Loading users…</div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div style="padding:16px 24px;border-top:1px solid var(--bg3);margin-top:16px;display:flex;justify-content:flex-end;">
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-manage-users')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     USER RESET PASSWORD MODAL (for POS users inside Manage Users)
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-user-reset">
+  <div class="modal" style="width:min(440px,100%);">
+    <div class="modal-head" style="background:linear-gradient(135deg,#fff3e0,#fffef9);border-bottom:1px solid rgba(230,81,0,0.15);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#ff6d00,#e65100);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <div>
+          <div class="modal-title">Reset User Password</div>
+          <div style="font-size:11px;color:#e65100;font-family:var(--font-mono);margin-top:1px;" id="ur-user-label">—</div>
+        </div>
+      </div>
+      <button class="btn-close" onclick="closeModal('modal-user-reset')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ur-userid"/>
+      <div style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;background:#fff3e0;border:1px solid rgba(230,81,0,0.2);border-radius:var(--radius-sm);margin-bottom:18px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e65100" stroke-width="2" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <p style="color:#bf360c;font-size:13px;line-height:1.4;">Resetting password for POS user <strong id="ur-userid-display" style="color:#e65100;font-family:var(--font-mono);"></strong>. Share new credentials securely with the user.</p>
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label class="form-label">New Password</label>
+        <div style="position:relative;">
+          <input class="form-control" id="ur-pw" type="text" placeholder="Min 6 characters" style="padding-right:110px;font-family:var(--font-mono);letter-spacing:0.5px;"/>
+          <button type="button" onclick="urGenPw()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:5px 10px;border-radius:6px;border:1px solid rgba(230,81,0,0.3);background:#fff3e0;color:#e65100;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">Auto-generate</button>
+        </div>
+        <div style="margin-top:6px;font-size:11px;color:var(--ink3);">At least 6 characters. Use alphanumeric + symbols for security.</div>
+      </div>
+      <div class="form-actions" style="margin-top:8px;">
+        <button class="btn" id="ur-submit-btn" style="background:linear-gradient(135deg,#ff6d00,#e65100);color:#fff;font-weight:700;gap:8px;box-shadow:0 4px 14px rgba(230,81,0,0.25);" onclick="doUserResetPassword()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Reset Password
+        </button>
+        <button class="btn btn-ghost" onclick="closeModal('modal-user-reset')">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- User Reset Success Modal -->
+<div class="modal-overlay" id="modal-user-reset-success">
+  <div class="modal" style="width:min(420px,100%);">
+    <div class="modal-head" style="background:linear-gradient(135deg,var(--green-light),#fffef9);border-bottom:1px solid rgba(30,127,78,0.15);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2e7d32,var(--green));display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <div class="modal-title" style="color:var(--green);">Password Updated!</div>
+          <div style="font-size:11px;color:var(--green);font-family:var(--font-mono);opacity:0.75;margin-top:1px;">Share securely with the user</div>
+        </div>
+      </div>
+      <button class="btn-close" onclick="closeUserResetSuccess()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--ink3);margin-bottom:16px;">Password successfully updated for user <strong id="urs-userid" style="color:var(--ink);font-family:var(--font-mono);"></strong>.</p>
+      <div style="background:var(--ink);border-radius:var(--radius-sm);padding:18px 20px;margin-bottom:16px;">
+        <div style="font-size:10px;font-weight:700;color:var(--amber);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">New Credentials</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:rgba(255,255,255,0.45);">User ID</span>
+            <span style="font-family:var(--font-mono);font-size:12px;color:rgba(255,255,255,0.85);" id="urs-userid-display"></span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;color:rgba(255,255,255,0.45);">New Password</span>
+            <span style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--amber2);letter-spacing:1px;" id="urs-pw"></span>
+          </div>
+        </div>
+        <button onclick="copyUserCreds()" id="urs-copy-btn" style="margin-top:14px;width:100%;padding:9px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.6);font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s;">
+          📋 Copy Credentials
+        </button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--amber-light);border:1px solid rgba(196,124,26,0.2);border-radius:var(--radius-sm);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span style="font-size:12px;color:var(--gold);">Password won't be shown again — copy it now!</span>
+      </div>
+      <div class="form-actions" style="margin-top:16px;">
+        <button class="btn btn-amber" onclick="closeUserResetSuccess()" style="flex:1;justify-content:center;">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings View Modal -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal" style="width:min(640px,100%);">
+    <div class="modal-head">
+      <div class="modal-title">Settings — <span id="view-rname"></span></div>
+      <button class="btn-close" onclick="closeModal('modal-settings')">✕</button>
+    </div>
+    <div class="modal-body" id="settings-modal-body">
+      <div class="table-loading"><div class="spinner"></div><br>Loading settings…</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+
+<script src="../assets/js/shared/auth.js"></script>
+<script src="../assets/js/shared/api.js"></script>
+<script src="../superadmin/superadmin.js"></script>
+</body>
+</html>
